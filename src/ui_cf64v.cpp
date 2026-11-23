@@ -270,6 +270,31 @@ void updateActiveProfilePill() {
   }
 }
 
+void updateArcScaleGeometry() {
+  const float maxS = Servo42C::getMaxSetting();
+  const float b[6] = {0.0f, 6.0f, 30.0f, 68.0f, 82.0f, maxS};
+  for (int i = 0; i < 5; ++i) {
+    if (gArcZones[i] == nullptr) {
+      continue;
+    }
+    const int a0 = static_cast<int>(lroundf((b[i] / maxS) * 270.0f));
+    const int a1 = static_cast<int>(lroundf((b[i + 1] / maxS) * 270.0f));
+    const uint16_t s = static_cast<uint16_t>(i == 0 ? 0 : (a0 + 1));
+    uint16_t e = static_cast<uint16_t>(i == 4 ? 270 : (a1 - 1));
+    if (e <= s) {
+      e = s + 1;
+    }
+    lv_arc_set_bg_angles(gArcZones[i], s, e);
+  }
+  const int32_t maxDeci = static_cast<int32_t>(lroundf(maxS * 10.0f));
+  if (gArcTarget != nullptr) {
+    lv_arc_set_range(gArcTarget, 0, maxDeci);
+  }
+  if (gArcActual != nullptr) {
+    lv_arc_set_range(gArcActual, 0, maxDeci);
+  }
+}
+
 void updateDialLabels() {
   const int gapUm = static_cast<int>(lroundf(UiCf64v::getBurrGapUm(gTargetDial)));
   const int partUm = static_cast<int>(lroundf(UiCf64v::getParticleSizeUm(gTargetDial)));
@@ -664,6 +689,8 @@ void buildMainScreen() {
   lv_obj_set_style_arc_color(gArcActual, lv_color_hex(0x0E1219), LV_PART_MAIN);
   lv_obj_set_style_arc_color(gArcActual, lv_color_hex(COL_GREEN), LV_PART_INDICATOR);
   lv_obj_set_style_opa(gArcActual, LV_OPA_TRANSP, LV_PART_KNOB);
+
+  updateArcScaleGeometry();
 
   // Live GaggiMate profile & temperature status
   gLblGm = lv_label_create(gScrMain);
@@ -1265,7 +1292,7 @@ void update() {
 }
 
 void setDialTarget(float grindSetting, bool commitMotor) {
-  gTargetDial = constrain(grindSetting, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  gTargetDial = constrain(grindSetting, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
   gTargetDial = roundf(gTargetDial * 10.0f) / 10.0f;
   updateDialLabels();
   if (commitMotor) {
@@ -1445,7 +1472,7 @@ void onExternalManualPosition(float dialSetting) {
   notifyUserActivity();
   gTargetDial = constrain(roundf(dialSetting * 10.0f) / 10.0f,
                           GrinderMechanics::MIN_SETTING,
-                          GrinderMechanics::MAX_SETTING);
+                          Servo42C::getMaxSetting());
   gPendingMotorCommit = false;
   updateDialLabels();
 }
@@ -1494,13 +1521,24 @@ void setThreadPitchMm(float pitchMm, bool persist) {
   updateDialLabels();
 }
 
+void applyScaleLimit() {
+  updateArcScaleGeometry();
+  gTargetDial = constrain(gTargetDial, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
+  const int32_t actualDeci = static_cast<int32_t>(lroundf(Servo42C::getCurrentSetting() * 10.0f));
+  gLastActualDeci = -1;
+  if (gArcActual != nullptr) {
+    lv_arc_set_value(gArcActual, actualDeci);
+  }
+  updateDialLabels();
+}
+
 float getBurrGapUm(float dialSetting) {
-  const float clamped = constrain(dialSetting, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  const float clamped = constrain(dialSetting, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
   return clamped * ((gThreadPitchMm * 1000.0f) / GrinderMechanics::DIAL_UNITS_PER_REV);
 }
 
 float getParticleSizeUm(float dialSetting) {
-  const float clamped = constrain(dialSetting, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  const float clamped = constrain(dialSetting, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
   return GrinderMechanics::PARTICLE_MIN_UM +
          (clamped / GrinderMechanics::DIAL_UNITS_PER_REV) *
              (GrinderMechanics::PARTICLE_MAX_UM - GrinderMechanics::PARTICLE_MIN_UM);

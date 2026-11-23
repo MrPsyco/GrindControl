@@ -143,6 +143,7 @@ void startWebServer() {
     doc["particleUm"] = static_cast<int>(lroundf(UiCf64v::getParticleSizeUm(Servo42C::getCurrentSetting())));
     doc["particleTargetUm"] = static_cast<int>(lroundf(UiCf64v::getParticleSizeUm(UiCf64v::getDialTarget())));
     doc["threadPitchMm"] = UiCf64v::getThreadPitchMm();
+    doc["maxSetting"] = Servo42C::getMaxSetting();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
 
@@ -335,6 +336,20 @@ void startWebServer() {
     JsonDocument doc;
     doc["ok"] = true;
     doc["threadPitchMm"] = UiCf64v::getThreadPitchMm();
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/cal/max-scale", HTTP_POST, []() {
+    if (gServer.hasArg("maxSetting")) {
+      const float val = gServer.arg("maxSetting").toFloat();
+      Servo42C::setMaxSetting(val, true);
+      UiCf64v::applyScaleLimit();
+    }
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["maxSetting"] = Servo42C::getMaxSetting();
     String out;
     serializeJson(doc, out);
     gServer.send(200, "application/json", out);

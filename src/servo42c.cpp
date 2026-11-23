@@ -23,6 +23,7 @@ constexpr unsigned long MOTOR_HOLD_TIMEOUT_MS = 180000UL; // 3 min active sessio
 float gCurrentSetting = 14.0f;
 float gTargetSetting = 14.0f;
 float gLastSavedDial = 14.0f;
+float gMaxSetting = GrinderMechanics::DEFAULT_MAX_SETTING;
 bool gMoving = false;
 bool gDirtyPos = false;
 
@@ -117,6 +118,7 @@ void sendMoveDeltaPulses(int32_t pulses) {
 namespace Servo42C {
 
 void begin() {
+  loadPersistedScaleLimit();
   gCalPrefs.begin("cf64v-cal", false);
   const float savedDial = gCalPrefs.getFloat("dial", 14.0f);
   const uint16_t savedEncAng = gCalPrefs.getUShort("enc_ang", 0);
@@ -124,7 +126,7 @@ void begin() {
   gHoldTorque = gCalPrefs.getBool("hold", true);
   gCalPrefs.end();
 
-  gCurrentSetting = constrain(savedDial, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  gCurrentSetting = constrain(savedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gTargetSetting = gCurrentSetting;
   gLastSavedDial = gCurrentSetting;
 
@@ -143,7 +145,7 @@ void begin() {
     const float deltaUnits = static_cast<float>(static_cast<double>(diff) / COUNTS_PER_DIAL_UNIT);
     gCurrentSetting = constrain(
         roundf((gCurrentSetting + deltaUnits) * 10.0f) / 10.0f,
-        GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+        GrinderMechanics::MIN_SETTING, gMaxSetting);
     gTargetSetting = gCurrentSetting;
     gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
   }
@@ -188,7 +190,7 @@ void update() {
         const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
         const float measured = constrain(static_cast<float>(rawDial),
                                          GrinderMechanics::MIN_SETTING,
-                                         GrinderMechanics::MAX_SETTING);
+                                         gMaxSetting);
         if (!gMoving) {
           if (fabsf(measured - gCurrentSetting) >= 0.08f) {
             gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
@@ -273,7 +275,7 @@ bool isMoving() {
 }
 
 void moveToSetting(float targetSetting) {
-  const float clamped = constrain(targetSetting, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  const float clamped = constrain(targetSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
   const float prevTarget = gTargetSetting;
   const float ref = gMoving ? prevTarget : gCurrentSetting;
   const float deltaUnits = clamped - ref;
@@ -297,7 +299,7 @@ void moveToSetting(float targetSetting) {
 }
 
 void setZeroHome(float currentCalibrationSetting) {
-  const float clamped = constrain(currentCalibrationSetting, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  const float clamped = constrain(currentCalibrationSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gCurrentSetting = clamped;
   gTargetSetting = clamped;
   gMoving = false;
@@ -383,6 +385,39 @@ void savePositionNow() {
   gCalPrefs.end();
   BoardCrowPanel::endFlashWrite();
   gLastSavedDial = gCurrentSetting;
+}
+
+void loadPersistedScaleLimit() {
+  float savedMax = GrinderMechanics::DEFAULT_MAX_SETTING;
+  if (gCalPrefs.begin("cf64v-cal", true)) {
+    savedMax = gCalPrefs.getFloat("max_dial", GrinderMechanics::DEFAULT_MAX_SETTING);
+    gCalPrefs.end();
+  }
+  gMaxSetting = roundf(constrain(savedMax, GrinderMechanics::MIN_MAX_SETTING, GrinderMechanics::LIMIT_MAX_SETTING));
+}
+
+float getMaxSetting() {
+  return gMaxSetting;
+}
+
+void setMaxSetting(float maxSetting, bool persist) {
+  const float clamped = roundf(constrain(maxSetting, GrinderMechanics::MIN_MAX_SETTING, GrinderMechanics::LIMIT_MAX_SETTING));
+  if (fabsf(clamped - gMaxSetting) < 0.5f) {
+    return;
+  }
+  gMaxSetting = clamped;
+  if (persist) {
+    BoardCrowPanel::beginFlashWrite();
+    gCalPrefs.begin("cf64v-cal", false);
+    gCalPrefs.putFloat("max_dial", gMaxSetting);
+    gCalPrefs.end();
+    BoardCrowPanel::endFlashWrite();
+  }
+  if (gTargetSetting > gMaxSetting) {
+    moveToSetting(gMaxSetting);
+  } else if (!gMoving && gCurrentSetting > gMaxSetting) {
+    gCurrentSetting = gMaxSetting;
+  }
 }
 
 } // namespace Servo42C

@@ -202,7 +202,7 @@ details summary::-webkit-details-marker{display:none}
     <section class="card">
       <details>
         <summary>CF64V Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
-        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 90</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–870 µm</code> über Skala 0–90 laut Turin CF64V Grind Chart:</div>
+        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 90</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> laut Turin CF64V Grind Chart:</div>
         <table class="gtable">
           <thead><tr><th>Brühmethode</th><th>Skala</th><th>Partikel (µm)</th><th style="text-align:right">Mitte</th></tr></thead>
           <tbody id="grindTableBody"></tbody>
@@ -276,6 +276,14 @@ details summary::-webkit-details-marker{display:none}
             <button class="btn-sec" onclick="savePitch()">Speichern</button>
           </div>
         </div>
+        <div>
+          <div class="field" style="margin-bottom:4px"><label for="maxScale">Max. Skala (Obergrenze 90–180, Standard 90)</label></div>
+          <div class="inline-row" style="flex-wrap:nowrap">
+            <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
+            <button class="btn-sec" onclick="saveMaxScale()">Speichern</button>
+          </div>
+          <div class="hint" style="margin-top:4px">1 Umdrehung = 90 (~870 µm). Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht (z. B. 155 für Cold Brew ~1400 µm).</div>
+        </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
           <div style="font-weight:700;font-size:.92rem;margin-bottom:4px">Nullpunkt-Kalibrierung (CAL 0)</div>
           <div class="hint" style="margin-bottom:8px">Setzt die aktuelle physische Position im NVS auf 0.0. Encoder-Stand: <span id="rawEnc">0</span> | Kalibriert: <span id="calState">-</span></div>
@@ -346,7 +354,7 @@ details summary::-webkit-details-marker{display:none}
         <input type="text" id="fName" maxlength="24" required placeholder="z. B. Kimbo Napoletano">
       </div>
       <div class="field">
-        <label for="fGrind">Mahlgrad (0.0 – 90.0)</label>
+        <label for="fGrind">Mahlgrad (0.0 – <span id="modalMaxScale">90</span>.0)</label>
         <div class="inline-row" style="flex-wrap:nowrap">
           <input type="number" id="fGrind" min="0" max="90" step="0.1" required>
           <button type="button" class="btn-sec btn-sm" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)">Aktuellen Dial übernehmen</button>
@@ -379,11 +387,12 @@ details summary::-webkit-details-marker{display:none}
 <div id="toast"></div>
 
 <script>
-let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
+let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
 let lastChartKey = '';
 let lastProfKey = '';
+let lastMaxScale = 90;
 
 const ZONES = [
   {max:6,  name:'Turkish',       dim:'#2d1010', on:'#f62c2c'},
@@ -394,10 +403,10 @@ const ZONES = [
 ];
 
 const GRIND_CHART = [
-  ['Turkish',0,10],['Espresso',6,30],['Filter Coffee Machine',21,90],
-  ['Aeropress',23,90],['Moka Pot',28,64],['Siphon',30,81],
-  ['V60',33,69],['Pour Over',34,90],['Steep-and-release',39,84],
-  ['Cupping',40,87],['French Press',68,90],['Cold Brew',82,90],['Cold Drip',84,90]
+  ['Turkish',0,10],['Espresso',6,30],['Filter Coffee Machine',21,94],
+  ['Aeropress',23,101],['Moka Pot',28,64],['Siphon',30,81],
+  ['V60',33,69],['Pour Over',34,97],['Steep-and-release',39,84],
+  ['Cupping',40,87],['French Press',68,143],['Cold Brew',82,160],['Cold Drip',84,139]
 ];
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -433,16 +442,18 @@ function renderDisplayMode(mode){
   [0,1,2].forEach(i => document.getElementById('dm'+i).classList.toggle('active', i === Number(mode)));
 }
 
-function renderGrindGuide(dial, pitch){
+function renderGrindGuide(dial, pitch, maxS){
   const v = Number(dial) || 0;
-  const key = v.toFixed(1) + ':' + pitch.toFixed(2);
+  const m = Number(maxS) || 90;
+  const key = v.toFixed(1) + ':' + pitch.toFixed(2) + ':' + m;
   if(key === lastChartKey) return;
   lastChartKey = key;
-  const matches = GRIND_CHART.filter(r => v >= r[1] && v <= r[2]);
+  const rows = GRIND_CHART.map(r => [r[0], r[1], Math.min(r[2], m)]);
+  const matches = rows.filter(r => v >= r[1] && v <= r[2]);
   document.getElementById('methodTags').innerHTML = matches.length
     ? matches.map(r => `<span class="mtag on">${esc(r[0])} (${r[1]}–${r[2]})</span>`).join('')
     : '<span class="mtag">Ausserhalb Bereich</span>';
-  document.getElementById('grindTableBody').innerHTML = GRIND_CHART.map(r => {
+  document.getElementById('grindTableBody').innerHTML = rows.map(r => {
     const on = v >= r[1] && v <= r[2];
     const mid = ((r[1] + r[2]) / 2).toFixed(1);
     const pLo = Math.round(135 + r[1] * 735 / 90);
@@ -451,16 +462,44 @@ function renderGrindGuide(dial, pitch){
   }).join('');
 }
 
+function updateScaleControls(maxS){
+  const m = Math.max(90, Math.min(180, Number(maxS)||90));
+  lastMaxScale = m;
+  document.getElementById('dialSlider').max = String(m);
+  document.getElementById('manualGrind').max = String(m);
+  document.getElementById('fGrind').max = String(m);
+  document.getElementById('chartMaxScale').textContent = String(m);
+  document.getElementById('chartMaxParticle').textContent = String(Math.round(135 + (m / 90) * 735));
+  const ms = document.getElementById('modalMaxScale');
+  if(ms) ms.textContent = String(m);
+
+  const L = 433.54, gap = 1.605;
+  const b = [0, 6, 30, 68, 82, m];
+  for(let i=0;i<5;i++){
+    const a0 = (b[i] / m) * L;
+    const a1 = (b[i+1] / m) * L;
+    const s = i === 0 ? 0 : (a0 + gap);
+    const e = i === 4 ? L : (a1 - gap);
+    const len = Math.max(1, e - s);
+    const el = document.getElementById('zArc'+i);
+    if(el){
+      el.setAttribute('stroke-dasharray', `${len.toFixed(2)} 580`);
+      el.setAttribute('stroke-dashoffset', s === 0 ? '0' : `-${s.toFixed(2)}`);
+    }
+  }
+}
+
 function updateDialUI(target, actual){
-  const t = Math.max(0, Math.min(90, Number(target)||0));
-  const a = Math.max(0, Math.min(90, Number(actual)||0));
-  const tLen = (t/90) * 381.7;
-  const aLen = (a/90) * 320.4;
+  const maxS = Number(state.maxSetting) || 90;
+  const t = Math.max(0, Math.min(maxS, Number(target)||0));
+  const a = Math.max(0, Math.min(maxS, Number(actual)||0));
+  const tLen = (t/maxS) * 381.7;
+  const aLen = (a/maxS) * 320.4;
   document.getElementById('arcTarget').setAttribute('stroke-dasharray', `${tLen.toFixed(1)} 510`);
   document.getElementById('arcActual').setAttribute('stroke-dasharray', `${aLen.toFixed(1)} 430`);
   document.getElementById('arcActual').setAttribute('stroke', state.isMoving ? '#2ca4f6' : '#1ffba3');
 
-  const rad = (135 + (t/90)*270) * Math.PI / 180;
+  const rad = (135 + (t/maxS)*270) * Math.PI / 180;
   const knob = document.getElementById('arcKnob');
   knob.setAttribute('cx', (100 + 81 * Math.cos(rad)).toFixed(1));
   knob.setAttribute('cy', (100 + 81 * Math.sin(rad)).toFixed(1));
@@ -494,7 +533,7 @@ function updateDialUI(target, actual){
   qBtn.className = mod ? 'btn-sm' : 'btn-sec btn-sm';
   updateActiveGmBadge();
 
-  renderGrindGuide(t, pitch);
+  renderGrindGuide(t, pitch, maxS);
 }
 
 function gmLabelById(id){
@@ -523,14 +562,16 @@ function onSliderPreview(v){
 
 async function moveTo(v){
   sliding = false;
-  const val = Math.max(0, Math.min(90, Number(v)||0)).toFixed(1);
+  const maxS = Number(state.maxSetting) || 90;
+  const val = Math.max(0, Math.min(maxS, Number(v)||0)).toFixed(1);
   await fetch(`/api/move?grind=${encodeURIComponent(val)}&json=1`);
   toast(`Fahre auf ${val}`);
   refreshStatus();
 }
 
 async function nudge(delta){
-  await moveTo(Math.max(0, Math.min(90, Number(state.dialTarget) + delta)));
+  const maxS = Number(state.maxSetting) || 90;
+  await moveTo(Math.max(0, Math.min(maxS, Number(state.dialTarget) + delta)));
 }
 
 async function setDisplayMode(mode){
@@ -567,6 +608,20 @@ async function savePitch(){
     document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
     updateDialUI(state.dialTarget, state.dialCurrent);
     toast('Gewindesteigung gespeichert');
+  }
+}
+
+async function saveMaxScale(){
+  const raw = document.getElementById('maxScale').value;
+  const res = await api('/api/cal/max-scale', {maxSetting: String(raw), json:'1'});
+  if(res.ok){
+    const m = Number(res.maxSetting) || 90;
+    state.maxSetting = m;
+    document.getElementById('maxScale').value = String(Math.round(m));
+    updateScaleControls(m);
+    updateDialUI(state.dialTarget, state.dialCurrent);
+    toast(`Max. Skala auf ${Math.round(m)} gespeichert`);
+    refreshStatus();
   }
 }
 
@@ -801,8 +856,11 @@ async function refreshStatus(){
 
     const ae = document.activeElement ? document.activeElement.id : '';
     const pitch = Number(state.threadPitchMm) || 0.75;
+    const maxS = Number(state.maxSetting) || 90;
+    if(maxS !== lastMaxScale) updateScaleControls(maxS);
     document.getElementById('chartPitchInfo').textContent = pitch.toFixed(2);
     if(ae !== 'pitchMm') document.getElementById('pitchMm').value = pitch.toFixed(2);
+    if(ae !== 'maxScale') document.getElementById('maxScale').value = String(Math.round(maxS));
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
 
     document.getElementById('diagIp').textContent = state.ip || '-';

@@ -89,6 +89,7 @@ void setup() {
   Serial.println("\n=== CF64V Grind Control Booting ===");
   Serial.flush();
 
+  Servo42C::loadPersistedScaleLimit();
   ProfileStore::begin();
   WifiOtaWeb::begin();
 

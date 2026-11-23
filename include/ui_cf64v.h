@@ -41,6 +41,7 @@ void setPrimaryDisplayMode(PrimaryDisplayMode mode, bool persist = true);
 void cyclePrimaryDisplayMode();
 float getThreadPitchMm();
 void setThreadPitchMm(float pitchMm, bool persist = true);
+void applyScaleLimit();
 float getBurrGapUm(float dialSetting);
 float getParticleSizeUm(float dialSetting);
 const char *getPrimaryBrewMethod(float dialSetting);

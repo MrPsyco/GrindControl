@@ -1,6 +1,7 @@
 #include "profile_store.h"
 #include "board_crowpanel21.h"
 #include "config.h"
+#include "servo42c.h"
 
 #include <ArduinoJson.h>
 #include <Preferences.h>
@@ -18,7 +19,7 @@ uint32_t gRevision = 1;
 uint32_t gNextIdNum = 4;
 
 float sanitizeGrind(float val) {
-  float clamped = constrain(val, GrinderMechanics::MIN_SETTING, GrinderMechanics::MAX_SETTING);
+  float clamped = constrain(val, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
   return roundf(clamped * 10.0f) / 10.0f;
 }
 

@@ -56,7 +56,9 @@ static constexpr uint32_t SERVO_UART_BAUD = 38400;
 
 namespace GrinderMechanics {
 static constexpr float MIN_SETTING = 0.0f;
-static constexpr float MAX_SETTING = 90.0f;
+static constexpr float DEFAULT_MAX_SETTING = 90.0f;
+static constexpr float MIN_MAX_SETTING = 90.0f;
+static constexpr float LIMIT_MAX_SETTING = 180.0f;
 static constexpr float FAST_STEP = 2.5f;
 static constexpr float COARSE_STEP = 1.0f;
 static constexpr float FINE_STEP = 0.2f;

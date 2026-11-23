@@ -24,6 +24,9 @@ bool isMoving();
 void moveToSetting(float targetSetting);
 void setZeroHome(float currentCalibrationSetting = 0.0f);
 void probeHardware();
+void loadPersistedScaleLimit();
+float getMaxSetting();
+void setMaxSetting(float maxSetting, bool persist = true);
 
 void setExternalPositionCallback(ExternalPositionCallback cb);
 void setHoldTorque(bool enable);
