@@ -1,0 +1,84 @@
+#pragma once
+
+namespace FirmwareInfo {
+static constexpr const char *VERSION = "v0.9.0";
+} // namespace FirmwareInfo
+
+// Hardware pins - Elecrow CrowPanel 2.1" HMI ESP32-S3 Rotary Display (480x480)
+namespace HardwareConfig {
+static constexpr uint16_t SCREEN_WIDTH = 480;
+static constexpr uint16_t SCREEN_HEIGHT = 480;
+
+static constexpr int I2C_SDA_PIN = 38;
+static constexpr int I2C_SCL_PIN = 39;
+static constexpr int PCF8574_ADDR = 0x21;
+static constexpr int CST8XX_ADDR = 0x15;
+
+static constexpr int BACKLIGHT_PIN = 6;
+static constexpr int BACKLIGHT_PWM_FREQ = 5000;
+static constexpr int BACKLIGHT_PWM_RES = 8;
+
+static constexpr int ENCODER_A_PIN = 42;
+static constexpr int ENCODER_B_PIN = 4;
+
+// ST7701S 3-wire 9-bit SWSPI init bus
+static constexpr int LCD_SWSPI_CS = 16;
+static constexpr int LCD_SWSPI_SCK = 2;
+static constexpr int LCD_SWSPI_SDA = 1;
+
+// ST7701S RGB interface
+static constexpr int LCD_DE = 40;
+static constexpr int LCD_VSYNC = 7;
+static constexpr int LCD_HSYNC = 15;
+static constexpr int LCD_PCLK = 41;
+static constexpr int LCD_R0 = 46;
+static constexpr int LCD_R1 = 3;
+static constexpr int LCD_R2 = 8;
+static constexpr int LCD_R3 = 18;
+static constexpr int LCD_R4 = 17;
+static constexpr int LCD_G0 = 14;
+static constexpr int LCD_G1 = 13;
+static constexpr int LCD_G2 = 12;
+static constexpr int LCD_G3 = 11;
+static constexpr int LCD_G4 = 10;
+static constexpr int LCD_G5 = 9;
+static constexpr int LCD_B0 = 5;
+static constexpr int LCD_B1 = 45;
+static constexpr int LCD_B2 = 48;
+static constexpr int LCD_B3 = 47;
+static constexpr int LCD_B4 = 21;
+
+// 4-pin external UART JST header (Note: GPIO 43 is shared with onboard LED; do NOT drive LED PWM if UART is used)
+static constexpr int SERVO_UART_TX = 43;
+static constexpr int SERVO_UART_RX = 44;
+static constexpr uint32_t SERVO_UART_BAUD = 38400;
+} // namespace HardwareConfig
+
+namespace GrinderMechanics {
+static constexpr float MIN_SETTING = 0.0f;
+static constexpr float MAX_SETTING = 90.0f;
+static constexpr float FAST_STEP = 2.5f;
+static constexpr float COARSE_STEP = 1.0f;
+static constexpr float FINE_STEP = 0.2f;
+
+// Mechanical ratio from CF64V V3 CAD: 110T ring gear driven by 20T GT2 pulley
+static constexpr float BELT_RATIO = 110.0f / 20.0f; // 5.5 motor turns per 1 full dial revolution
+static constexpr int32_t MICROSTEPS_PER_REV = 3200; // 200 * 16 microsteps
+static constexpr float DIAL_UNITS_PER_REV = 90.0f;  // 0..90 scale = 1 revolution
+static constexpr float STEPS_PER_UNIT = (BELT_RATIO * MICROSTEPS_PER_REV) / DIAL_UNITS_PER_REV;
+// Default mechanical thread pitch (mm per 90-unit revolution, configurable via Web-UI/NVS)
+static constexpr float DEFAULT_THREAD_PITCH_MM = 0.75f;
+static constexpr float MIN_THREAD_PITCH_MM = 0.30f;
+static constexpr float MAX_THREAD_PITCH_MM = 2.00f;
+
+// Honest Coffee Guide Turin CF64V estimated particle size range (dial 0 -> 135 um, dial 90 -> 870 um)
+static constexpr float PARTICLE_MIN_UM = 135.0f;
+static constexpr float PARTICLE_MAX_UM = 870.0f;
+} // namespace GrinderMechanics
+
+namespace NetworkDefaults {
+static constexpr const char *MDNS_HOSTNAME = "cf64v";
+static constexpr const char *SETUP_AP_SSID = "CF64V-Setup";
+static constexpr const char *DEFAULT_GAGGIMATE_HOST = "192.168.1.126";
+static constexpr uint16_t DEFAULT_GAGGIMATE_PORT = 80;
+} // namespace NetworkDefaults
