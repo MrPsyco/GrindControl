@@ -202,7 +202,7 @@ details summary::-webkit-details-marker{display:none}
     <section class="card">
       <details>
         <summary>CF64V Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
-        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 90</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> laut Turin CF64V Grind Chart:</div>
+        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 120</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> laut Turin CF64V Grind Chart:</div>
         <table class="gtable">
           <thead><tr><th>Brühmethode</th><th>Skala</th><th>Partikel (µm)</th><th style="text-align:right">Mitte</th></tr></thead>
           <tbody id="grindTableBody"></tbody>
@@ -278,7 +278,7 @@ details summary::-webkit-details-marker{display:none}
           <div class="hint" style="margin-top:4px">Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).</div>
         </div>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro Umdrehung 0–90)</label></div>
+          <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro 360°-Umdrehung = 120 Einheiten)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
             <button class="btn-sec" onclick="savePitch()">Speichern</button>
@@ -290,7 +290,7 @@ details summary::-webkit-details-marker{display:none}
             <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
             <button class="btn-sec" onclick="saveMaxScale()">Speichern</button>
           </div>
-          <div class="hint" style="margin-top:4px">1 Umdrehung = 90 (~870 µm). Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht (z. B. 155 für Cold Brew ~1400 µm).</div>
+          <div class="hint" style="margin-top:4px">Skala 0–90 = 270° (~870 µm), 1 volle Umdrehung = 120. Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht (z. B. 155 für Cold Brew ~1400 µm).</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
           <div style="font-weight:700;font-size:.92rem;margin-bottom:4px">Nullpunkt-Kalibrierung (CAL 0)</div>
@@ -516,7 +516,7 @@ function updateDialUI(target, actual){
   ZONES.forEach((z, idx) => document.getElementById('zArc'+idx).setAttribute('stroke', idx === zi ? z.on : z.dim));
 
   const pitch = Number(state.threadPitchMm) || 0.75;
-  const gap = Math.round(t * ((pitch * 1000) / 90));
+  const gap = Math.round(t * ((pitch * 1000) / 120));
   const part = Math.round(135 + t * (735 / 90));
   const dm = Number(state.displayMode) || 0;
   let top='', main='', sub='';

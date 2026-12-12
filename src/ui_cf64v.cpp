@@ -1540,7 +1540,7 @@ float getBurrGapUm(float dialSetting) {
 float getParticleSizeUm(float dialSetting) {
   const float clamped = constrain(dialSetting, GrinderMechanics::MIN_SETTING, Servo42C::getMaxSetting());
   return GrinderMechanics::PARTICLE_MIN_UM +
-         (clamped / GrinderMechanics::DIAL_UNITS_PER_REV) *
+         (clamped / GrinderMechanics::PARTICLE_REF_DIAL) *
              (GrinderMechanics::PARTICLE_MAX_UM - GrinderMechanics::PARTICLE_MIN_UM);
 }
 

@@ -70,7 +70,7 @@ static constexpr float FINE_STEP = 0.2f;
 // Mechanical ratio from CF64V V3 CAD: 110T ring gear driven by 20T GT2 pulley
 static constexpr float BELT_RATIO = 110.0f / 20.0f; // 5.5 motor turns per 1 full dial revolution
 static constexpr int32_t MICROSTEPS_PER_REV = 3200; // 200 * 16 microsteps
-static constexpr float DIAL_UNITS_PER_REV = 90.0f;  // 0..90 scale = 1 revolution
+static constexpr float DIAL_UNITS_PER_REV = 120.0f; // 0..90 scale = 270 deg -> 360 deg = 120 units
 static constexpr bool INVERT_MOTOR_DIR = true;      // CF64V dial: CCW = coarser (+), CW = finer (-)
 static constexpr float STEPS_PER_UNIT = (BELT_RATIO * MICROSTEPS_PER_REV) / DIAL_UNITS_PER_REV;
 // Default mechanical thread pitch (mm per 90-unit revolution, configurable via Web-UI/NVS)
@@ -79,6 +79,7 @@ static constexpr float MIN_THREAD_PITCH_MM = 0.30f;
 static constexpr float MAX_THREAD_PITCH_MM = 2.00f;
 
 // Honest Coffee Guide Turin CF64V estimated particle size range (dial 0 -> 135 um, dial 90 -> 870 um)
+static constexpr float PARTICLE_REF_DIAL = 90.0f;
 static constexpr float PARTICLE_MIN_UM = 135.0f;
 static constexpr float PARTICLE_MAX_UM = 870.0f;
 } // namespace GrinderMechanics
