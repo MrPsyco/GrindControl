@@ -26,6 +26,11 @@ float gTargetSetting = 14.0f;
 float gLastSavedDial = 14.0f;
 float gMaxSetting = GrinderMechanics::DEFAULT_MAX_SETTING;
 uint8_t gMotorSpeed = GrinderMechanics::DEFAULT_MOTOR_SPEED;
+float gBacklashUnits = GrinderMechanics::DEFAULT_BACKLASH_UNITS;
+enum class BacklashStage : uint8_t { NONE = 0, OVERSHOOT = 1, SETTLE = 2 };
+BacklashStage gBacklashStage = BacklashStage::NONE;
+float gStageTarget = 14.0f;
+unsigned long gBacklashSettleUntilMs = 0;
 bool gMoving = false;
 bool gDirtyPos = false;
 
@@ -138,10 +143,16 @@ void begin() {
       gCalPrefs.getUChar("speed", GrinderMechanics::DEFAULT_MOTOR_SPEED),
       GrinderMechanics::MIN_MOTOR_SPEED,
       GrinderMechanics::MAX_MOTOR_SPEED);
+  gBacklashUnits = roundf(constrain(
+      gCalPrefs.getFloat("backlash", GrinderMechanics::DEFAULT_BACKLASH_UNITS),
+      GrinderMechanics::MIN_BACKLASH_UNITS,
+      GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
   gCalPrefs.end();
 
   gCurrentSetting = constrain(savedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gTargetSetting = gCurrentSetting;
+  gStageTarget = gCurrentSetting;
+  gBacklashStage = BacklashStage::NONE;
   gLastSavedDial = gCurrentSetting;
 
   gServoSerial.begin(
@@ -217,15 +228,47 @@ void update() {
           }
         } else {
           gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
-          if (fabsf(gTargetSetting - gCurrentSetting) < 0.08f || (now - gMoveStartMs > gMoveTimeoutMs)) {
-            gCurrentSetting = gMoving && fabsf(gTargetSetting - gCurrentSetting) < 0.08f
-                                  ? gTargetSetting
-                                  : gCurrentSetting;
-            gMoving = false;
-            gDirtyPos = true;
-            gLastMotionChangeMs = now;
-            if (!gHoldTorque) {
-              releaseMotorNow();
+          if (gBacklashStage == BacklashStage::SETTLE) {
+            if (static_cast<long>(now - gBacklashSettleUntilMs) >= 0) {
+              gBacklashStage = BacklashStage::NONE;
+              gStageTarget = gTargetSetting;
+              const float backDelta = gTargetSetting - gCurrentSetting;
+              if (fabsf(backDelta) > 0.04f) {
+                gMoveStartMs = now;
+                const unsigned long estMs = static_cast<unsigned long>((fabsf(backDelta) * 1500.0f) / static_cast<float>(gMotorSpeed));
+                gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
+                gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
+                gMotorEnergized = true;
+                sendMotorEnable(true);
+                const int32_t pulses = static_cast<int32_t>(lround(static_cast<double>(backDelta) * GrinderMechanics::STEPS_PER_UNIT));
+                sendMoveDeltaPulses(pulses);
+              } else {
+                gCurrentSetting = gTargetSetting;
+                gMoving = false;
+                gDirtyPos = true;
+                gLastMotionChangeMs = now;
+                if (!gHoldTorque) {
+                  releaseMotorNow();
+                }
+              }
+            }
+          } else {
+            const bool arrived = fabsf(gStageTarget - gCurrentSetting) < 0.08f;
+            if (arrived || (now - gMoveStartMs > gMoveTimeoutMs)) {
+              if (gBacklashStage == BacklashStage::OVERSHOOT) {
+                gBacklashStage = BacklashStage::SETTLE;
+                gBacklashSettleUntilMs = now + 100UL;
+              } else {
+                if (arrived) {
+                  gCurrentSetting = gTargetSetting;
+                }
+                gMoving = false;
+                gDirtyPos = true;
+                gLastMotionChangeMs = now;
+                if (!gHoldTorque) {
+                  releaseMotorNow();
+                }
+              }
             }
           }
         }
@@ -236,21 +279,33 @@ void update() {
   } else {
     if (now - gLastStepMs >= 20) {
       gLastStepMs = now;
-      const float diff = gTargetSetting - gCurrentSetting;
-      if (fabsf(diff) <= 0.05f) {
-        if (gMoving || fabsf(diff) > 0.001f) {
-          gCurrentSetting = gTargetSetting;
-          gMoving = false;
-          gDirtyPos = true;
-          gLastMotionChangeMs = now;
-          if (!gHoldTorque) {
-            releaseMotorNow();
-          }
+      if (gBacklashStage == BacklashStage::SETTLE) {
+        if (static_cast<long>(now - gBacklashSettleUntilMs) >= 0) {
+          gBacklashStage = BacklashStage::NONE;
+          gStageTarget = gTargetSetting;
         }
       } else {
-        gMoving = true;
-        const float step = (diff > 0.0f) ? min(diff, 0.35f) : max(diff, -0.35f);
-        gCurrentSetting += step;
+        const float diff = gStageTarget - gCurrentSetting;
+        if (fabsf(diff) <= 0.05f) {
+          if (gBacklashStage == BacklashStage::OVERSHOOT) {
+            gCurrentSetting = gStageTarget;
+            gBacklashStage = BacklashStage::SETTLE;
+            gBacklashSettleUntilMs = now + 100UL;
+            gMoving = true;
+          } else if (gMoving || fabsf(diff) > 0.001f) {
+            gCurrentSetting = gTargetSetting;
+            gMoving = false;
+            gDirtyPos = true;
+            gLastMotionChangeMs = now;
+            if (!gHoldTorque) {
+              releaseMotorNow();
+            }
+          }
+        } else {
+          gMoving = true;
+          const float step = (diff > 0.0f) ? min(diff, 0.35f) : max(diff, -0.35f);
+          gCurrentSetting += step;
+        }
       }
     }
     if (now - gLastReprobeMs >= 3000UL) {
@@ -302,14 +357,24 @@ bool isMoving() {
 
 void moveToSetting(float targetSetting) {
   const float clamped = constrain(targetSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
-  const float prevTarget = gTargetSetting;
-  const float ref = gMoving ? prevTarget : gCurrentSetting;
-  const float deltaUnits = clamped - ref;
+  const float prevRef = gMoving ? gStageTarget : gCurrentSetting;
+  const float overshootTarget = min(gMaxSetting, roundf((clamped + gBacklashUnits) * 10.0f) / 10.0f);
+  const bool needOvershoot = (gBacklashUnits >= 0.05f) &&
+                             (clamped > gCurrentSetting + 0.05f) &&
+                             (overshootTarget > clamped + 0.05f);
   gTargetSetting = clamped;
-  gMoving = fabsf(gTargetSetting - gCurrentSetting) > 0.05f;
+  if (needOvershoot) {
+    gBacklashStage = BacklashStage::OVERSHOOT;
+    gStageTarget = overshootTarget;
+  } else {
+    gBacklashStage = BacklashStage::NONE;
+    gStageTarget = clamped;
+  }
+  const float deltaUnits = gStageTarget - prevRef;
+  gMoving = (gBacklashStage != BacklashStage::NONE) || (fabsf(gStageTarget - gCurrentSetting) > 0.05f);
   if (gMoving) {
     gMoveStartMs = millis();
-    const float travelUnits = fabsf(gTargetSetting - gCurrentSetting);
+    const float travelUnits = fabsf(gStageTarget - gCurrentSetting);
     const unsigned long estMs = static_cast<unsigned long>((travelUnits * 1500.0f) / static_cast<float>(gMotorSpeed));
     gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
   }
@@ -331,6 +396,8 @@ void setZeroHome(float currentCalibrationSetting) {
   const float clamped = constrain(currentCalibrationSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gCurrentSetting = clamped;
   gTargetSetting = clamped;
+  gStageTarget = clamped;
+  gBacklashStage = BacklashStage::NONE;
   gMoving = false;
   gCalibrated = true;
   gDirtyPos = false;
@@ -462,6 +529,25 @@ void setMotorSpeed(uint8_t speed, bool persist) {
     BoardCrowPanel::beginFlashWrite();
     gCalPrefs.begin("cf64v-cal", false);
     gCalPrefs.putUChar("speed", gMotorSpeed);
+    gCalPrefs.end();
+    BoardCrowPanel::endFlashWrite();
+  }
+}
+
+float getBacklashUnits() {
+  return gBacklashUnits;
+}
+
+void setBacklashUnits(float units, bool persist) {
+  const float clamped = roundf(constrain(
+      units,
+      GrinderMechanics::MIN_BACKLASH_UNITS,
+      GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
+  gBacklashUnits = clamped;
+  if (persist) {
+    BoardCrowPanel::beginFlashWrite();
+    gCalPrefs.begin("cf64v-cal", false);
+    gCalPrefs.putFloat("backlash", gBacklashUnits);
     gCalPrefs.end();
     BoardCrowPanel::endFlashWrite();
   }

@@ -63,9 +63,12 @@ static constexpr float LIMIT_MAX_SETTING = 180.0f;
 static constexpr uint8_t DEFAULT_MOTOR_SPEED = 10;
 static constexpr uint8_t MIN_MOTOR_SPEED = 1;
 static constexpr uint8_t MAX_MOTOR_SPEED = 40;
+static constexpr float DEFAULT_BACKLASH_UNITS = 0.8f;
+static constexpr float MIN_BACKLASH_UNITS = 0.0f;
+static constexpr float MAX_BACKLASH_UNITS = 3.0f;
 static constexpr float FAST_STEP = 2.5f;
 static constexpr float COARSE_STEP = 1.0f;
-static constexpr float FINE_STEP = 0.2f;
+static constexpr float FINE_STEP = 0.1f;
 
 // Mechanical ratio from CF64V V3 CAD: 110T ring gear driven by 20T GT2 pulley
 static constexpr float BELT_RATIO = 110.0f / 20.0f; // 5.5 motor turns per 1 full dial revolution

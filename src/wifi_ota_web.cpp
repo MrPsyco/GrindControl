@@ -145,6 +145,7 @@ void startWebServer() {
     doc["threadPitchMm"] = UiCf64v::getThreadPitchMm();
     doc["maxSetting"] = Servo42C::getMaxSetting();
     doc["motorSpeed"] = Servo42C::getMotorSpeed();
+    doc["backlashUnits"] = Servo42C::getBacklashUnits();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
 
@@ -313,6 +314,20 @@ void startWebServer() {
     JsonDocument doc;
     doc["ok"] = true;
     doc["motorSpeed"] = Servo42C::getMotorSpeed();
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/motor/backlash", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    if (gServer.hasArg("backlash")) {
+      const float val = gServer.arg("backlash").toFloat();
+      Servo42C::setBacklashUnits(val, true);
+    }
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["backlashUnits"] = Servo42C::getBacklashUnits();
     String out;
     serializeJson(doc, out);
     gServer.send(200, "application/json", out);

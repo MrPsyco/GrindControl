@@ -165,11 +165,11 @@ details summary::-webkit-details-marker{display:none}
         </div>
 
         <div class="controls">
-          <input type="range" id="dialSlider" min="0" max="90" step="0.2" value="14.0" oninput="onSliderPreview(this.value)" onchange="moveTo(this.value)">
+          <input type="range" id="dialSlider" min="0" max="90" step="0.1" value="14.0" oninput="onSliderPreview(this.value)" onchange="moveTo(this.value)">
           <div class="step-row">
             <button class="btn-sec" onclick="nudge(-1.0)">-1.0</button>
-            <button class="btn-sec" onclick="nudge(-0.2)">-0.2</button>
-            <button class="btn-sec" onclick="nudge(0.2)">+0.2</button>
+            <button class="btn-sec" onclick="nudge(-0.1)">-0.1</button>
+            <button class="btn-sec" onclick="nudge(0.1)">+0.1</button>
             <button class="btn-sec" onclick="nudge(1.0)">+1.0</button>
           </div>
           <div class="inline-row" style="flex-wrap:nowrap">
@@ -276,6 +276,14 @@ details summary::-webkit-details-marker{display:none}
             <button class="btn-sec" onclick="saveMotorSpeed()">Speichern</button>
           </div>
           <div class="hint" style="margin-top:4px">Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).</div>
+        </div>
+        <div>
+          <div class="field" style="margin-bottom:4px"><label for="backlashUnits">Anti-Backlash (Überfahrt ins Grobe, 0.0–3.0, Standard 0.8)</label></div>
+          <div class="inline-row" style="flex-wrap:nowrap">
+            <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8" style="max-width:120px">
+            <button class="btn-sec" onclick="saveBacklash()">Speichern</button>
+          </div>
+          <div class="hint" style="margin-top:4px">Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).</div>
         </div>
         <div>
           <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro 360°-Umdrehung = 120 Einheiten)</label></div>
@@ -395,7 +403,7 @@ details summary::-webkit-details-marker{display:none}
 <div id="toast"></div>
 
 <script>
-let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorSpeed:10, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
+let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorSpeed:10, backlashUnits:0.8, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
 let lastChartKey = '';
@@ -645,6 +653,17 @@ async function saveMotorSpeed(){
   }
 }
 
+async function saveBacklash(){
+  const raw = document.getElementById('backlashUnits').value;
+  const res = await api('/api/motor/backlash', {backlash: String(raw), json:'1'});
+  if(res.ok){
+    const bl = Number(res.backlashUnits ?? 0.8);
+    state.backlashUnits = bl;
+    document.getElementById('backlashUnits').value = bl.toFixed(1);
+    toast(`Anti-Backlash auf ${bl.toFixed(1)} gespeichert`);
+  }
+}
+
 async function calZero(){
   if(!confirm('Aktuelle physische Position wirklich dauerhaft als Nullpunkt 0.0 setzen?')) return;
   await api('/api/zero', {json:'1'});
@@ -890,6 +909,8 @@ async function refreshStatus(){
       document.getElementById('motorSpeed').value = String(mSp);
       document.getElementById('motorSpeedVal').textContent = String(mSp);
     }
+    const bl = Number(state.backlashUnits ?? 0.8);
+    if(ae !== 'backlashUnits') document.getElementById('backlashUnits').value = bl.toFixed(1);
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
 
     document.getElementById('diagIp').textContent = state.ip || '-';
