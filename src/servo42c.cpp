@@ -35,6 +35,7 @@ unsigned long gLastStepMs = 0;
 unsigned long gLastEncPollMs = 0;
 unsigned long gMoveStartMs = 0;
 unsigned long gLastMotionChangeMs = 0;
+unsigned long gLastReprobeMs = 0;
 
 Servo42C::ExternalPositionCallback gExtPosCb = nullptr;
 
@@ -96,6 +97,8 @@ void sendMotorEnable(bool enable) {
   }
   const uint8_t cmd[3] = {0xE0, 0xF3, static_cast<uint8_t>(enable ? 0x01 : 0x00)};
   sendFrame(cmd, sizeof(cmd));
+  uint8_t ack[3] = {0};
+  readResponse(ack, sizeof(ack), 20);
 }
 
 void sendMoveDeltaPulses(int32_t pulses) {
@@ -104,14 +107,17 @@ void sendMoveDeltaPulses(int32_t pulses) {
   }
   const uint8_t dirBit = (pulses >= 0) ? 0x80 : 0x00;
   const uint32_t absPulses = static_cast<uint32_t>(abs(pulses));
-  const uint8_t speed = 40;
+  const uint8_t speed = 30;
   const uint8_t dirSpeed = static_cast<uint8_t>(dirBit | (speed & 0x7F));
-  const uint8_t frame[6] = {
+  const uint8_t frame[7] = {
       0xE0, 0xFD, dirSpeed,
+      static_cast<uint8_t>((absPulses >> 24) & 0xFF),
       static_cast<uint8_t>((absPulses >> 16) & 0xFF),
       static_cast<uint8_t>((absPulses >> 8) & 0xFF),
       static_cast<uint8_t>(absPulses & 0xFF)};
   sendFrame(frame, sizeof(frame));
+  uint8_t ack[3] = {0};
+  readResponse(ack, sizeof(ack), 20);
 }
 } // namespace
 
@@ -239,6 +245,18 @@ void update() {
         gCurrentSetting += step;
       }
     }
+    if (now - gLastReprobeMs >= 3000UL) {
+      gLastReprobeMs = now;
+      probeHardware();
+      if (gHardwareDetected) {
+        gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
+        if (gHoldTorque) {
+          refreshHoldTimer();
+        } else {
+          releaseMotorNow();
+        }
+      }
+    }
   }
 
   if (gMotorEnergized && !gMoving &&
@@ -314,6 +332,8 @@ void setZeroHome(float currentCalibrationSetting) {
     }
     const uint8_t cmd[2] = {0xE0, 0x92};
     sendFrame(cmd, sizeof(cmd));
+    uint8_t ack[3] = {0};
+    readResponse(ack, sizeof(ack), 20);
   }
   gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(clamped) * COUNTS_PER_DIAL_UNIT);
   savePositionNow();
