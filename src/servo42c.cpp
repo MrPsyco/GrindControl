@@ -6,8 +6,9 @@
 #include <math.h>
 
 namespace {
+constexpr double DIR_SIGN = GrinderMechanics::INVERT_MOTOR_DIR ? -1.0 : 1.0;
 constexpr double COUNTS_PER_DIAL_UNIT =
-    (65536.0 * GrinderMechanics::BELT_RATIO) / GrinderMechanics::DIAL_UNITS_PER_REV;
+    DIR_SIGN * (65536.0 * GrinderMechanics::BELT_RATIO) / GrinderMechanics::DIAL_UNITS_PER_REV;
 
 HardwareSerial gServoSerial(1);
 Preferences gCalPrefs;
@@ -107,8 +108,9 @@ void sendMoveDeltaPulses(int32_t pulses) {
   if (!gHardwareDetected || pulses == 0) {
     return;
   }
-  const uint8_t dirBit = (pulses >= 0) ? 0x80 : 0x00;
-  const uint32_t absPulses = static_cast<uint32_t>(abs(pulses));
+  const int32_t hwPulses = GrinderMechanics::INVERT_MOTOR_DIR ? -pulses : pulses;
+  const uint8_t dirBit = (hwPulses >= 0) ? 0x80 : 0x00;
+  const uint32_t absPulses = static_cast<uint32_t>(abs(hwPulses));
   const uint8_t speed = constrain(gMotorSpeed, GrinderMechanics::MIN_MOTOR_SPEED, GrinderMechanics::MAX_MOTOR_SPEED);
   const uint8_t dirSpeed = static_cast<uint8_t>(dirBit | (speed & 0x7F));
   const uint8_t frame[7] = {

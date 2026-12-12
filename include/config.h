@@ -71,6 +71,7 @@ static constexpr float FINE_STEP = 0.2f;
 static constexpr float BELT_RATIO = 110.0f / 20.0f; // 5.5 motor turns per 1 full dial revolution
 static constexpr int32_t MICROSTEPS_PER_REV = 3200; // 200 * 16 microsteps
 static constexpr float DIAL_UNITS_PER_REV = 90.0f;  // 0..90 scale = 1 revolution
+static constexpr bool INVERT_MOTOR_DIR = true;      // CF64V dial: CCW = coarser (+), CW = finer (-)
 static constexpr float STEPS_PER_UNIT = (BELT_RATIO * MICROSTEPS_PER_REV) / DIAL_UNITS_PER_REV;
 // Default mechanical thread pitch (mm per 90-unit revolution, configurable via Web-UI/NVS)
 static constexpr float DEFAULT_THREAD_PITCH_MM = 0.75f;
