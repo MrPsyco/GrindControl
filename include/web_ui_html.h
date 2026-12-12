@@ -709,24 +709,28 @@ async function loadScreenPreview(screenName){
     const w = Number(r.headers.get('X-Width')) || 480;
     const h = Number(r.headers.get('X-Height')) || 480;
     const swap = r.headers.get('X-SwapRB') === '1';
+    const rot = Number(r.headers.get('X-Rotation')) || 0;
     const u16 = new Uint16Array(await r.arrayBuffer());
     const cv = document.getElementById('fbCanvas');
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
     const img = ctx.createImageData(w, h);
     const d = img.data;
-    for(let i=0;i<u16.length;i++){
-      const px = u16[i];
-      const hi = (px >> 11) & 0x1F;
-      const g6 = (px >> 5) & 0x3F;
-      const lo = px & 0x1F;
-      const r5 = swap ? lo : hi;
-      const b5 = swap ? hi : lo;
-      const o = i * 4;
-      d[o] = (r5 << 3) | (r5 >> 2);
-      d[o+1] = (g6 << 2) | (g6 >> 4);
-      d[o+2] = (b5 << 3) | (b5 >> 2);
-      d[o+3] = 255;
+    for(let ly=0;ly<h;ly++){
+      for(let lx=0;lx<w;lx++){
+        const srcIdx = (rot === 270) ? ((h - 1 - lx) * w + ly) : (ly * w + lx);
+        const px = u16[srcIdx];
+        const hi = (px >> 11) & 0x1F;
+        const g6 = (px >> 5) & 0x3F;
+        const lo = px & 0x1F;
+        const r5 = swap ? lo : hi;
+        const b5 = swap ? hi : lo;
+        const o = (ly * w + lx) * 4;
+        d[o] = (r5 << 3) | (r5 >> 2);
+        d[o+1] = (g6 << 2) | (g6 >> 4);
+        d[o+2] = (b5 << 3) | (b5 >> 2);
+        d[o+3] = 255;
+      }
     }
     ctx.putImageData(img, 0, 0);
     if(screenName) refreshStatus();

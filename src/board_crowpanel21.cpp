@@ -105,22 +105,43 @@ void displayFlushCb(lv_display_t *disp, const lv_area_t *area, uint8_t *pxMap) {
                             static_cast<size_t>(y1 - area->y1) * srcStride +
                             static_cast<size_t>(x1 - area->x1);
 
-  uint16_t *firstRow = gFramebuffer + static_cast<size_t>(y1) * HardwareConfig::SCREEN_WIDTH;
-  for (uint32_t row = 0; row < h; ++row) {
-    const uint16_t *src = srcBase + static_cast<size_t>(row) * srcStride;
-    uint16_t *dst = firstRow + static_cast<size_t>(row) * HardwareConfig::SCREEN_WIDTH + x1;
-    if (gSwapRB) {
-      for (uint32_t col = 0; col < w; ++col) {
-        const uint16_t c = src[col];
-        dst[col] = static_cast<uint16_t>((c & 0x07E0U) | ((c & 0x001FU) << 11) | ((c & 0xF800U) >> 11));
+  if constexpr (HardwareConfig::DISPLAY_ROTATION_DEG == 270) {
+    for (uint32_t col = 0; col < w; ++col) {
+      const int32_t py = (HardwareConfig::SCREEN_HEIGHT - 1) - (x1 + static_cast<int32_t>(col));
+      uint16_t *dst = gFramebuffer + static_cast<size_t>(py) * HardwareConfig::SCREEN_WIDTH + y1;
+      if (gSwapRB) {
+        for (uint32_t row = 0; row < h; ++row) {
+          const uint16_t c = srcBase[static_cast<size_t>(row) * srcStride + col];
+          dst[row] = static_cast<uint16_t>((c & 0x07E0U) | ((c & 0x001FU) << 11) | ((c & 0xF800U) >> 11));
+        }
+      } else {
+        for (uint32_t row = 0; row < h; ++row) {
+          dst[row] = srcBase[static_cast<size_t>(row) * srcStride + col];
+        }
       }
-    } else {
-      memcpy(dst, src, w * sizeof(uint16_t));
     }
-  }
+    const int32_t pyMin = (HardwareConfig::SCREEN_HEIGHT - 1) - x2;
+    uint16_t *firstDstRow = gFramebuffer + static_cast<size_t>(pyMin) * HardwareConfig::SCREEN_WIDTH;
+    Cache_WriteBack_Addr(reinterpret_cast<uint32_t>(firstDstRow),
+                         static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * w * sizeof(uint16_t));
+  } else {
+    uint16_t *firstRow = gFramebuffer + static_cast<size_t>(y1) * HardwareConfig::SCREEN_WIDTH;
+    for (uint32_t row = 0; row < h; ++row) {
+      const uint16_t *src = srcBase + static_cast<size_t>(row) * srcStride;
+      uint16_t *dst = firstRow + static_cast<size_t>(row) * HardwareConfig::SCREEN_WIDTH + x1;
+      if (gSwapRB) {
+        for (uint32_t col = 0; col < w; ++col) {
+          const uint16_t c = src[col];
+          dst[col] = static_cast<uint16_t>((c & 0x07E0U) | ((c & 0x001FU) << 11) | ((c & 0xF800U) >> 11));
+        }
+      } else {
+        memcpy(dst, src, w * sizeof(uint16_t));
+      }
+    }
 
-  Cache_WriteBack_Addr(reinterpret_cast<uint32_t>(firstRow),
-                       static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * h * sizeof(uint16_t));
+    Cache_WriteBack_Addr(reinterpret_cast<uint32_t>(firstRow),
+                         static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * h * sizeof(uint16_t));
+  }
   lv_display_flush_ready(disp);
 }
 
@@ -130,8 +151,14 @@ void touchpadReadCb(lv_indev_t *indev, lv_indev_data_t *data) {
     CST_TS_Point p = gTouch.getPoint(0);
     static int16_t stableX = -1;
     static int16_t stableY = -1;
-    const int16_t tx = constrain(p.x, 0, HardwareConfig::SCREEN_WIDTH - 1);
-    const int16_t ty = constrain(p.y - 20, 0, HardwareConfig::SCREEN_HEIGHT - 1);
+    const int16_t rawPx = constrain(p.x, 0, HardwareConfig::SCREEN_WIDTH - 1);
+    const int16_t rawPy = constrain(p.y - 20, 0, HardwareConfig::SCREEN_HEIGHT - 1);
+    int16_t tx = rawPx;
+    int16_t ty = rawPy;
+    if constexpr (HardwareConfig::DISPLAY_ROTATION_DEG == 270) {
+      tx = static_cast<int16_t>((HardwareConfig::SCREEN_HEIGHT - 1) - rawPy);
+      ty = rawPx;
+    }
     if (stableX < 0 || abs(tx - stableX) >= 3 || abs(ty - stableY) >= 3) {
       stableX = tx;
       stableY = ty;

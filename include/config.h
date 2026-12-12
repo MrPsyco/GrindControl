@@ -8,6 +8,7 @@ static constexpr const char *VERSION = "v0.9.0";
 namespace HardwareConfig {
 static constexpr uint16_t SCREEN_WIDTH = 480;
 static constexpr uint16_t SCREEN_HEIGHT = 480;
+static constexpr uint16_t DISPLAY_ROTATION_DEG = 270;
 
 static constexpr int I2C_SDA_PIN = 38;
 static constexpr int I2C_SCL_PIN = 39;

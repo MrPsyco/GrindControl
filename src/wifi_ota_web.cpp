@@ -422,6 +422,7 @@ void startWebServer() {
     gServer.sendHeader("X-Width", String(HardwareConfig::SCREEN_WIDTH));
     gServer.sendHeader("X-Height", String(HardwareConfig::SCREEN_HEIGHT));
     gServer.sendHeader("X-SwapRB", BoardCrowPanel::getColorSwapRB() ? "1" : "0");
+    gServer.sendHeader("X-Rotation", String(HardwareConfig::DISPLAY_ROTATION_DEG));
     gServer.setContentLength(TOTAL_BYTES);
     gServer.send(200, "application/octet-stream", "");
 
