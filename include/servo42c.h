@@ -27,6 +27,8 @@ void probeHardware();
 void loadPersistedScaleLimit();
 float getMaxSetting();
 void setMaxSetting(float maxSetting, bool persist = true);
+uint8_t getMotorSpeed();
+void setMotorSpeed(uint8_t speed, bool persist = true);
 
 void setExternalPositionCallback(ExternalPositionCallback cb);
 void setHoldTorque(bool enable);

@@ -24,6 +24,7 @@ float gCurrentSetting = 14.0f;
 float gTargetSetting = 14.0f;
 float gLastSavedDial = 14.0f;
 float gMaxSetting = GrinderMechanics::DEFAULT_MAX_SETTING;
+uint8_t gMotorSpeed = GrinderMechanics::DEFAULT_MOTOR_SPEED;
 bool gMoving = false;
 bool gDirtyPos = false;
 
@@ -34,6 +35,7 @@ int64_t gZeroOffsetCounts = 0;
 unsigned long gLastStepMs = 0;
 unsigned long gLastEncPollMs = 0;
 unsigned long gMoveStartMs = 0;
+unsigned long gMoveTimeoutMs = 15000UL;
 unsigned long gLastMotionChangeMs = 0;
 unsigned long gLastReprobeMs = 0;
 
@@ -107,7 +109,7 @@ void sendMoveDeltaPulses(int32_t pulses) {
   }
   const uint8_t dirBit = (pulses >= 0) ? 0x80 : 0x00;
   const uint32_t absPulses = static_cast<uint32_t>(abs(pulses));
-  const uint8_t speed = 30;
+  const uint8_t speed = constrain(gMotorSpeed, GrinderMechanics::MIN_MOTOR_SPEED, GrinderMechanics::MAX_MOTOR_SPEED);
   const uint8_t dirSpeed = static_cast<uint8_t>(dirBit | (speed & 0x7F));
   const uint8_t frame[7] = {
       0xE0, 0xFD, dirSpeed,
@@ -130,6 +132,10 @@ void begin() {
   const uint16_t savedEncAng = gCalPrefs.getUShort("enc_ang", 0);
   gCalibrated = gCalPrefs.getBool("cal", false);
   gHoldTorque = gCalPrefs.getBool("hold", true);
+  gMotorSpeed = constrain(
+      gCalPrefs.getUChar("speed", GrinderMechanics::DEFAULT_MOTOR_SPEED),
+      GrinderMechanics::MIN_MOTOR_SPEED,
+      GrinderMechanics::MAX_MOTOR_SPEED);
   gCalPrefs.end();
 
   gCurrentSetting = constrain(savedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
@@ -209,7 +215,7 @@ void update() {
           }
         } else {
           gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
-          if (fabsf(gTargetSetting - gCurrentSetting) < 0.08f || (now - gMoveStartMs > 6000)) {
+          if (fabsf(gTargetSetting - gCurrentSetting) < 0.08f || (now - gMoveStartMs > gMoveTimeoutMs)) {
             gCurrentSetting = gMoving && fabsf(gTargetSetting - gCurrentSetting) < 0.08f
                                   ? gTargetSetting
                                   : gCurrentSetting;
@@ -301,6 +307,9 @@ void moveToSetting(float targetSetting) {
   gMoving = fabsf(gTargetSetting - gCurrentSetting) > 0.05f;
   if (gMoving) {
     gMoveStartMs = millis();
+    const float travelUnits = fabsf(gTargetSetting - gCurrentSetting);
+    const unsigned long estMs = static_cast<unsigned long>((travelUnits * 1500.0f) / static_cast<float>(gMotorSpeed));
+    gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
   }
   gDirtyPos = true;
   gLastMotionChangeMs = millis();
@@ -437,6 +446,22 @@ void setMaxSetting(float maxSetting, bool persist) {
     moveToSetting(gMaxSetting);
   } else if (!gMoving && gCurrentSetting > gMaxSetting) {
     gCurrentSetting = gMaxSetting;
+  }
+}
+
+uint8_t getMotorSpeed() {
+  return gMotorSpeed;
+}
+
+void setMotorSpeed(uint8_t speed, bool persist) {
+  const uint8_t clamped = constrain(speed, GrinderMechanics::MIN_MOTOR_SPEED, GrinderMechanics::MAX_MOTOR_SPEED);
+  gMotorSpeed = clamped;
+  if (persist) {
+    BoardCrowPanel::beginFlashWrite();
+    gCalPrefs.begin("cf64v-cal", false);
+    gCalPrefs.putUChar("speed", gMotorSpeed);
+    gCalPrefs.end();
+    BoardCrowPanel::endFlashWrite();
   }
 }
 

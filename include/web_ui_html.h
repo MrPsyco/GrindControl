@@ -270,6 +270,14 @@ details summary::-webkit-details-marker{display:none}
           </div>
         </label>
         <div>
+          <div class="field" style="margin-bottom:4px"><label for="motorSpeed">Motor-Geschwindigkeit (1–40, Standard 10): <b id="motorSpeedVal">10</b></label></div>
+          <div class="inline-row" style="flex-wrap:nowrap">
+            <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" style="flex:1" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
+            <button class="btn-sec" onclick="saveMotorSpeed()">Speichern</button>
+          </div>
+          <div class="hint" style="margin-top:4px">Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).</div>
+        </div>
+        <div>
           <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro Umdrehung 0–90)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
@@ -387,7 +395,7 @@ details summary::-webkit-details-marker{display:none}
 <div id="toast"></div>
 
 <script>
-let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
+let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorSpeed:10, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
 let lastChartKey = '';
@@ -622,6 +630,18 @@ async function saveMaxScale(){
     updateDialUI(state.dialTarget, state.dialCurrent);
     toast(`Max. Skala auf ${Math.round(m)} gespeichert`);
     refreshStatus();
+  }
+}
+
+async function saveMotorSpeed(){
+  const raw = document.getElementById('motorSpeed').value;
+  const res = await api('/api/motor/speed', {speed: String(raw), json:'1'});
+  if(res.ok){
+    const sp = Number(res.motorSpeed) || 10;
+    state.motorSpeed = sp;
+    document.getElementById('motorSpeed').value = String(sp);
+    document.getElementById('motorSpeedVal').textContent = String(sp);
+    toast(`Motor-Geschwindigkeit auf ${sp} gespeichert`);
   }
 }
 
@@ -861,6 +881,11 @@ async function refreshStatus(){
     document.getElementById('chartPitchInfo').textContent = pitch.toFixed(2);
     if(ae !== 'pitchMm') document.getElementById('pitchMm').value = pitch.toFixed(2);
     if(ae !== 'maxScale') document.getElementById('maxScale').value = String(Math.round(maxS));
+    const mSp = Number(state.motorSpeed) || 10;
+    if(ae !== 'motorSpeed'){
+      document.getElementById('motorSpeed').value = String(mSp);
+      document.getElementById('motorSpeedVal').textContent = String(mSp);
+    }
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
 
     document.getElementById('diagIp').textContent = state.ip || '-';

@@ -144,6 +144,7 @@ void startWebServer() {
     doc["particleTargetUm"] = static_cast<int>(lroundf(UiCf64v::getParticleSizeUm(UiCf64v::getDialTarget())));
     doc["threadPitchMm"] = UiCf64v::getThreadPitchMm();
     doc["maxSetting"] = Servo42C::getMaxSetting();
+    doc["motorSpeed"] = Servo42C::getMotorSpeed();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
 
@@ -294,6 +295,24 @@ void startWebServer() {
     JsonDocument doc;
     doc["ok"] = true;
     doc["holdTorque"] = Servo42C::isHoldTorqueEnabled();
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/motor/speed", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    if (gServer.hasArg("speed")) {
+      const long raw = gServer.arg("speed").toInt();
+      const long clamped = constrain(
+          raw,
+          static_cast<long>(GrinderMechanics::MIN_MOTOR_SPEED),
+          static_cast<long>(GrinderMechanics::MAX_MOTOR_SPEED));
+      Servo42C::setMotorSpeed(static_cast<uint8_t>(clamped), true);
+    }
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["motorSpeed"] = Servo42C::getMotorSpeed();
     String out;
     serializeJson(doc, out);
     gServer.send(200, "application/json", out);
