@@ -6,7 +6,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CF64V Grinder Control</title>
+<title>Grind Control</title>
 <style>
 :root{
   --bg:#0f172a;--card:#162033;--card2:#1e293b;--border:#2c3a50;
@@ -113,7 +113,7 @@ details summary::-webkit-details-marker{display:none}
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">CF64V <span>Grind Control</span> <small id="hdrModeTag"></small></div>
+    <div class="brand">Grind <span>Control</span> <small id="hdrModeTag"></small></div>
     <div class="badges">
       <span class="pill"><span class="dot" id="dotMotor"></span><span id="badgeMotor">Motor: -</span></span>
       <span class="pill"><span class="dot" id="dotGm"></span><span id="badgeGm">GM: -</span></span>
@@ -201,8 +201,8 @@ details summary::-webkit-details-marker{display:none}
 
     <section class="card">
       <details>
-        <summary>CF64V Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
-        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 120</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> laut Turin CF64V Grind Chart:</div>
+        <summary>Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
+        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 120</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> (Referenz-Chart):</div>
         <table class="gtable">
           <thead><tr><th>Brühmethode</th><th>Skala</th><th>Partikel (µm)</th><th style="text-align:right">Mitte</th></tr></thead>
           <tbody id="grindTableBody"></tbody>

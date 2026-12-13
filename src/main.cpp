@@ -87,7 +87,7 @@ void processSerialCli() {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\n=== CF64V Grind Control Booting ===");
+  Serial.println("\n=== Grind Control Booting ===");
   Serial.flush();
 
   Servo42C::loadPersistedScaleLimit();

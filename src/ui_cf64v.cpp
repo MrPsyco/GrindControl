@@ -1046,7 +1046,7 @@ void buildInfoScreen() {
   lv_obj_remove_flag(gScrInfo, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *lblBrand = lv_label_create(gScrInfo);
-  lv_label_set_text(lblBrand, "CF64V");
+  lv_label_set_text(lblBrand, "Grind Control");
   lv_obj_set_style_text_color(lblBrand, lv_color_hex(COL_TEXT), 0);
   lv_obj_set_style_text_font(lblBrand, &lv_font_montserrat_16, 0);
   lv_obj_align(lblBrand, LV_ALIGN_TOP_MID, 0, 48);
