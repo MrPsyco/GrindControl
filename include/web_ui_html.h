@@ -103,7 +103,7 @@ details summary::-webkit-details-marker{display:none}
 .diag-box b{font-size:.88rem}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-bg.open{display:flex}
-.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:440px}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
 .chk-inline{display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer;margin-top:8px}
 .chk-inline input{width:17px;height:17px;accent-color:var(--accent)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#162033;color:#fafafa;border:1px solid var(--accent);padding:9px 16px;border-radius:999px;font-size:.86rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw;text-align:center}
@@ -357,11 +357,11 @@ details summary::-webkit-details-marker{display:none}
   </div>
 </div>
 
-<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+<div class="modal-bg" id="modalBg">
   <div class="modal">
     <div class="card-head">
       <h2 id="modalTitle">Bohne anlegen</h2>
-      <button class="btn-sec btn-sm" onclick="closeModal()">&#10005;</button>
+      <button type="button" class="btn-sec btn-sm" onclick="closeModal()">&#10005;</button>
     </div>
     <form onsubmit="submitProfile(event)">
       <input type="hidden" id="fId">
@@ -950,8 +950,10 @@ async function refreshAll(forceProfiles){
 
 try{ switchTab(sessionStorage.getItem('cf64v_tab') || 'mill'); }catch(e){}
 refreshAll(true);
-setInterval(()=>{ if(!document.hidden) refreshStatus(); }, 1500);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshStatus(); });
+function isModalOpen(){ return document.getElementById('modalBg').classList.contains('open'); }
+setInterval(()=>{ if(!document.hidden && !isModalOpen()) refreshStatus(); }, 1500);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !isModalOpen()) refreshStatus(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && isModalOpen()) closeModal(); });
 </script>
 </body>
 </html>
