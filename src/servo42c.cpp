@@ -31,6 +31,10 @@ enum class BacklashStage : uint8_t { NONE = 0, OVERSHOOT = 1, SETTLE = 2 };
 BacklashStage gBacklashStage = BacklashStage::NONE;
 float gStageTarget = 14.0f;
 unsigned long gBacklashSettleUntilMs = 0;
+bool gHasPendingTarget = false;
+float gPendingTarget = 14.0f;
+int64_t gLastProgressCounts = 0;
+unsigned long gLastProgressMs = 0;
 bool gMoving = false;
 bool gDirtyPos = false;
 
@@ -109,11 +113,22 @@ void sendMotorEnable(bool enable) {
   readResponse(ack, sizeof(ack), 20);
 }
 
-void sendMoveDeltaPulses(int32_t pulses) {
-  if (!gHardwareDetected || pulses == 0) {
+bool refreshEncoderNow() {
+  int32_t carry = 0;
+  uint16_t val = 0;
+  if (!readEncoder(carry, val)) {
+    return false;
+  }
+  gLinkState = MotorLinkState::ONLINE;
+  gLastEncValue = val;
+  gLastTotalCounts = (static_cast<int64_t>(carry) * 65536LL) + static_cast<int64_t>(val);
+  return true;
+}
+
+void sendMoveRawPulses(int32_t hwPulses) {
+  if (!gHardwareDetected || hwPulses == 0) {
     return;
   }
-  const int32_t hwPulses = GrinderMechanics::INVERT_MOTOR_DIR ? -pulses : pulses;
   const uint8_t dirBit = (hwPulses >= 0) ? 0x80 : 0x00;
   const uint32_t absPulses = static_cast<uint32_t>(abs(hwPulses));
   const uint8_t speed = constrain(gMotorSpeed, GrinderMechanics::MIN_MOTOR_SPEED, GrinderMechanics::MAX_MOTOR_SPEED);
@@ -127,6 +142,80 @@ void sendMoveDeltaPulses(int32_t pulses) {
   sendFrame(frame, sizeof(frame));
   uint8_t ack[3] = {0};
   readResponse(ack, sizeof(ack), 20);
+}
+
+bool dispatchStageMove(float stageTarget) {
+  gStageTarget = stageTarget;
+  if (!gHardwareDetected) {
+    gMoving = (fabsf(stageTarget - gCurrentSetting) > 0.04f);
+    if (gMoving) {
+      gMoveStartMs = millis();
+    }
+    return gMoving;
+  }
+  refreshEncoderNow();
+  const int64_t targetCounts = gZeroOffsetCounts + llround(static_cast<double>(stageTarget) * COUNTS_PER_DIAL_UNIT);
+  const int64_t deltaCounts = targetCounts - gLastTotalCounts;
+  const int32_t hwPulses = static_cast<int32_t>(
+      llround(static_cast<double>(deltaCounts) * (static_cast<double>(GrinderMechanics::MICROSTEPS_PER_REV) / 65536.0)));
+  if (abs(hwPulses) < 4) {
+    return false;
+  }
+  const unsigned long now = millis();
+  gMoving = true;
+  gMoveStartMs = now;
+  gLastProgressCounts = gLastTotalCounts;
+  gLastProgressMs = now;
+  const float travelUnits = fabsf(static_cast<float>(static_cast<double>(deltaCounts) / COUNTS_PER_DIAL_UNIT));
+  const unsigned long estMs = static_cast<unsigned long>((travelUnits * 1500.0f) / static_cast<float>(gMotorSpeed));
+  gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
+  gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
+  gMotorEnergized = true;
+  sendMotorEnable(true);
+  sendMoveRawPulses(hwPulses);
+  return true;
+}
+
+void startPlannedMove(float targetSetting) {
+  const float clamped = constrain(targetSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
+  const unsigned long now = millis();
+  gTargetSetting = clamped;
+  gHasPendingTarget = false;
+  gDirtyPos = true;
+  gLastMotionChangeMs = now;
+  gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
+  gMotorEnergized = true;
+
+  float currentMeasured = gCurrentSetting;
+  if (gHardwareDetected) {
+    refreshEncoderNow();
+    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
+    currentMeasured = constrain(static_cast<float>(rawDial),
+                                GrinderMechanics::MIN_SETTING,
+                                gMaxSetting);
+  }
+
+  const float overshootTarget = min(gMaxSetting, roundf((clamped + gBacklashUnits) * 10.0f) / 10.0f);
+  const bool needOvershoot = (gBacklashUnits >= 0.05f) &&
+                             (clamped > currentMeasured + 0.04f) &&
+                             (overshootTarget > clamped + 0.05f);
+  if (needOvershoot) {
+    gBacklashStage = BacklashStage::OVERSHOOT;
+    if (!dispatchStageMove(overshootTarget)) {
+      gBacklashStage = BacklashStage::SETTLE;
+      gBacklashSettleUntilMs = now + 150UL;
+      gMoving = true;
+    }
+  } else {
+    gBacklashStage = BacklashStage::NONE;
+    if (!dispatchStageMove(clamped)) {
+      gCurrentSetting = clamped;
+      gMoving = false;
+      if (gHardwareDetected && !gHoldTorque) {
+        Servo42C::releaseMotorNow();
+      }
+    }
+  }
 }
 } // namespace
 
@@ -153,6 +242,7 @@ void begin() {
   gTargetSetting = gCurrentSetting;
   gStageTarget = gCurrentSetting;
   gBacklashStage = BacklashStage::NONE;
+  gHasPendingTarget = false;
   gLastSavedDial = gCurrentSetting;
 
   gServoSerial.begin(
@@ -204,14 +294,10 @@ void update() {
   const unsigned long now = millis();
 
   if (gHardwareDetected) {
-    if (now - gLastEncPollMs >= 150) {
+    const unsigned long pollInterval = gMoving ? 100UL : 150UL;
+    if (now - gLastEncPollMs >= pollInterval) {
       gLastEncPollMs = now;
-      int32_t carry = 0;
-      uint16_t val = 0;
-      if (readEncoder(carry, val)) {
-        gLinkState = MotorLinkState::ONLINE;
-        gLastEncValue = val;
-        gLastTotalCounts = (static_cast<int64_t>(carry) * 65536LL) + static_cast<int64_t>(val);
+      if (refreshEncoderNow()) {
         const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
         const float measured = constrain(static_cast<float>(rawDial),
                                          GrinderMechanics::MIN_SETTING,
@@ -220,6 +306,7 @@ void update() {
           if (fabsf(measured - gCurrentSetting) >= 0.08f) {
             gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
             gTargetSetting = gCurrentSetting;
+            gStageTarget = gCurrentSetting;
             gDirtyPos = true;
             gLastMotionChangeMs = now;
             if (gExtPosCb != nullptr) {
@@ -227,41 +314,43 @@ void update() {
             }
           }
         } else {
+          if (llabs(gLastTotalCounts - gLastProgressCounts) >= 25) {
+            gLastProgressCounts = gLastTotalCounts;
+            gLastProgressMs = now;
+          }
           gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
           if (gBacklashStage == BacklashStage::SETTLE) {
             if (static_cast<long>(now - gBacklashSettleUntilMs) >= 0) {
-              gBacklashStage = BacklashStage::NONE;
-              gStageTarget = gTargetSetting;
-              const float backDelta = gTargetSetting - gCurrentSetting;
-              if (fabsf(backDelta) > 0.04f) {
-                gMoveStartMs = now;
-                const unsigned long estMs = static_cast<unsigned long>((fabsf(backDelta) * 1500.0f) / static_cast<float>(gMotorSpeed));
-                gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
-                gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
-                gMotorEnergized = true;
-                sendMotorEnable(true);
-                const int32_t pulses = static_cast<int32_t>(lround(static_cast<double>(backDelta) * GrinderMechanics::STEPS_PER_UNIT));
-                sendMoveDeltaPulses(pulses);
+              if (gHasPendingTarget) {
+                const float next = gPendingTarget;
+                gHasPendingTarget = false;
+                startPlannedMove(next);
               } else {
-                gCurrentSetting = gTargetSetting;
-                gMoving = false;
-                gDirtyPos = true;
-                gLastMotionChangeMs = now;
-                if (!gHoldTorque) {
-                  releaseMotorNow();
+                gBacklashStage = BacklashStage::NONE;
+                if (!dispatchStageMove(gTargetSetting)) {
+                  gCurrentSetting = gTargetSetting;
+                  gMoving = false;
+                  gDirtyPos = true;
+                  gLastMotionChangeMs = now;
+                  if (!gHoldTorque) {
+                    releaseMotorNow();
+                  }
                 }
               }
             }
           } else {
-            const bool arrived = fabsf(gStageTarget - gCurrentSetting) < 0.08f;
-            if (arrived || (now - gMoveStartMs > gMoveTimeoutMs)) {
-              if (gBacklashStage == BacklashStage::OVERSHOOT) {
+            const bool arrived = fabsf(gStageTarget - measured) < 0.09f;
+            const bool stationary = (now - gMoveStartMs >= 250UL) && (now - gLastProgressMs >= 300UL);
+            const bool timedOut = (now - gMoveStartMs > gMoveTimeoutMs);
+            if (arrived || stationary || timedOut) {
+              if (gHasPendingTarget) {
                 gBacklashStage = BacklashStage::SETTLE;
-                gBacklashSettleUntilMs = now + 100UL;
+                gBacklashSettleUntilMs = now + 120UL;
+              } else if (gBacklashStage == BacklashStage::OVERSHOOT) {
+                gBacklashStage = BacklashStage::SETTLE;
+                gBacklashSettleUntilMs = now + 150UL;
               } else {
-                if (arrived) {
-                  gCurrentSetting = gTargetSetting;
-                }
+                gCurrentSetting = arrived ? gTargetSetting : (roundf(measured * 10.0f) / 10.0f);
                 gMoving = false;
                 gDirtyPos = true;
                 gLastMotionChangeMs = now;
@@ -290,7 +379,7 @@ void update() {
           if (gBacklashStage == BacklashStage::OVERSHOOT) {
             gCurrentSetting = gStageTarget;
             gBacklashStage = BacklashStage::SETTLE;
-            gBacklashSettleUntilMs = now + 100UL;
+            gBacklashSettleUntilMs = now + 150UL;
             gMoving = true;
           } else if (gMoving || fabsf(diff) > 0.001f) {
             gCurrentSetting = gTargetSetting;
@@ -357,39 +446,15 @@ bool isMoving() {
 
 void moveToSetting(float targetSetting) {
   const float clamped = constrain(targetSetting, GrinderMechanics::MIN_SETTING, gMaxSetting);
-  const float prevRef = gMoving ? gStageTarget : gCurrentSetting;
-  const float overshootTarget = min(gMaxSetting, roundf((clamped + gBacklashUnits) * 10.0f) / 10.0f);
-  const bool needOvershoot = (gBacklashUnits >= 0.05f) &&
-                             (clamped > gCurrentSetting + 0.05f) &&
-                             (overshootTarget > clamped + 0.05f);
   gTargetSetting = clamped;
-  if (needOvershoot) {
-    gBacklashStage = BacklashStage::OVERSHOOT;
-    gStageTarget = overshootTarget;
-  } else {
-    gBacklashStage = BacklashStage::NONE;
-    gStageTarget = clamped;
-  }
-  const float deltaUnits = gStageTarget - prevRef;
-  gMoving = (gBacklashStage != BacklashStage::NONE) || (fabsf(gStageTarget - gCurrentSetting) > 0.05f);
-  if (gMoving) {
-    gMoveStartMs = millis();
-    const float travelUnits = fabsf(gStageTarget - gCurrentSetting);
-    const unsigned long estMs = static_cast<unsigned long>((travelUnits * 1500.0f) / static_cast<float>(gMotorSpeed));
-    gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
-  }
   gDirtyPos = true;
   gLastMotionChangeMs = millis();
-  gMotorActiveUntilMs = millis() + MOTOR_HOLD_TIMEOUT_MS;
-  gMotorEnergized = true;
-
-  if (gHardwareDetected && fabsf(deltaUnits) > 0.01f) {
-    sendMotorEnable(true);
-    const int32_t pulses = static_cast<int32_t>(lround(static_cast<double>(deltaUnits) * GrinderMechanics::STEPS_PER_UNIT));
-    sendMoveDeltaPulses(pulses);
-  } else if (gHardwareDetected && !gMoving && !gHoldTorque) {
-    releaseMotorNow();
+  if (gHardwareDetected && gMoving) {
+    gPendingTarget = clamped;
+    gHasPendingTarget = true;
+    return;
   }
+  startPlannedMove(clamped);
 }
 
 void setZeroHome(float currentCalibrationSetting) {
@@ -398,6 +463,7 @@ void setZeroHome(float currentCalibrationSetting) {
   gTargetSetting = clamped;
   gStageTarget = clamped;
   gBacklashStage = BacklashStage::NONE;
+  gHasPendingTarget = false;
   gMoving = false;
   gCalibrated = true;
   gDirtyPos = false;
