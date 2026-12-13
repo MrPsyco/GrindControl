@@ -40,6 +40,7 @@ float gStageTarget = 14.0f;
 unsigned long gBacklashSettleUntilMs = 0;
 bool gHasPendingTarget = false;
 float gPendingTarget = 14.0f;
+uint8_t gTrimRetries = 0;
 int64_t gLastProgressCounts = 0;
 unsigned long gLastProgressMs = 0;
 bool gMoving = false;
@@ -213,7 +214,7 @@ bool dispatchStageMove(float stageTarget) {
   const int64_t deltaCounts = targetCounts - gLastTotalCounts;
   const int32_t hwPulses = static_cast<int32_t>(
       llround(static_cast<double>(deltaCounts) * (static_cast<double>(GrinderMechanics::MICROSTEPS_PER_REV) / 65536.0)));
-  if (abs(hwPulses) < 4) {
+  if (abs(hwPulses) < 2) {
     return false;
   }
   const unsigned long now = millis();
@@ -236,6 +237,7 @@ void startPlannedMove(float targetSetting) {
   const unsigned long now = millis();
   gTargetSetting = clamped;
   gHasPendingTarget = false;
+  gTrimRetries = 0;
   gDirtyPos = true;
   gLastMotionChangeMs = now;
   gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
@@ -360,7 +362,7 @@ void update() {
                                          GrinderMechanics::MIN_SETTING,
                                          gMaxSetting);
         if (!gMoving) {
-          if (fabsf(measured - gCurrentSetting) >= 0.08f) {
+          if (fabsf(measured - gCurrentSetting) >= 0.09f) {
             gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
             gTargetSetting = gCurrentSetting;
             gStageTarget = gCurrentSetting;
@@ -371,7 +373,7 @@ void update() {
             }
           }
         } else {
-          if (llabs(gLastTotalCounts - gLastProgressCounts) >= 25) {
+          if (llabs(gLastTotalCounts - gLastProgressCounts) >= 15) {
             gLastProgressCounts = gLastTotalCounts;
             gLastProgressMs = now;
           }
@@ -396,8 +398,9 @@ void update() {
               }
             }
           } else {
-            const bool arrived = fabsf(gStageTarget - measured) < 0.09f;
-            const bool stationary = (now - gMoveStartMs >= 250UL) && (now - gLastProgressMs >= 300UL);
+            const bool motorStill = (now - gMoveStartMs >= 200UL) && (now - gLastProgressMs >= 180UL);
+            const bool arrived = (fabsf(gStageTarget - measured) < 0.04f) && motorStill;
+            const bool stationary = (now - gMoveStartMs >= 300UL) && (now - gLastProgressMs >= 300UL);
             const bool timedOut = (now - gMoveStartMs > gMoveTimeoutMs);
             if (arrived || stationary || timedOut) {
               if (gHasPendingTarget) {
@@ -406,6 +409,17 @@ void update() {
               } else if (gBacklashStage == BacklashStage::OVERSHOOT) {
                 gBacklashStage = BacklashStage::SETTLE;
                 gBacklashSettleUntilMs = now + 150UL;
+              } else if (!timedOut && gTrimRetries < 1 && fabsf(gTargetSetting - measured) >= 0.045f) {
+                gTrimRetries++;
+                if (!dispatchStageMove(gTargetSetting)) {
+                  gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
+                  gMoving = false;
+                  gDirtyPos = true;
+                  gLastMotionChangeMs = now;
+                  if (!gHoldTorque) {
+                    releaseMotorNow();
+                  }
+                }
               } else {
                 gCurrentSetting = arrived ? gTargetSetting : (roundf(measured * 10.0f) / 10.0f);
                 gMoving = false;
@@ -529,6 +543,7 @@ void setZeroHome(float currentCalibrationSetting) {
   gStageTarget = clamped;
   gBacklashStage = BacklashStage::NONE;
   gHasPendingTarget = false;
+  gTrimRetries = 0;
   gMoving = false;
   gCalibrated = true;
   gDirtyPos = false;
