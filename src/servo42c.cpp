@@ -24,6 +24,13 @@ constexpr unsigned long MOTOR_HOLD_TIMEOUT_MS = 180000UL; // 3 min active sessio
 float gCurrentSetting = 14.0f;
 float gTargetSetting = 14.0f;
 float gLastSavedDial = 14.0f;
+float gSavedDial = 14.0f;
+uint16_t gSavedEncAng = 0;
+int64_t gSavedZeroCnt = 0;
+int64_t gSavedLastCnt = 0;
+bool gSavedEncValid = false;
+bool gSavedHasZeroCnt = false;
+uint16_t gLastSavedEncValue = 0;
 float gMaxSetting = GrinderMechanics::DEFAULT_MAX_SETTING;
 uint8_t gMotorSpeed = GrinderMechanics::DEFAULT_MOTOR_SPEED;
 float gBacklashUnits = GrinderMechanics::DEFAULT_BACKLASH_UNITS;
@@ -125,6 +132,54 @@ bool refreshEncoderNow() {
   return true;
 }
 
+void recoverPositionFromHardware() {
+  const bool servoHasCarry = (gLastTotalCounts < 0 || gLastTotalCounts >= 65536LL);
+  const bool savedHadCarry = (gSavedLastCnt < 0 || gSavedLastCnt >= 65536LL);
+  const bool carryResetSuspected = savedHadCarry && !servoHasCarry;
+  const bool singleTurnJumpSuspected =
+      !savedHadCarry && !servoHasCarry && (llabs(gLastTotalCounts - gSavedLastCnt) >= 16384LL);
+  const bool canUseMultiTurn =
+      gSavedHasZeroCnt && !carryResetSuspected && !singleTurnJumpSuspected &&
+      (llabs(gLastTotalCounts - gSavedLastCnt) < 500000LL);
+
+  if (canUseMultiTurn) {
+    gZeroOffsetCounts = gSavedZeroCnt;
+    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
+    gCurrentSetting = constrain(
+        roundf(static_cast<float>(rawDial) * 10.0f) / 10.0f,
+        GrinderMechanics::MIN_SETTING,
+        gMaxSetting);
+    Serial.printf("[SERVO] Recovered multi-turn pos: dial=%.1f (cnt=%lld, zero=%lld)\n",
+                  gCurrentSetting,
+                  static_cast<long long>(gLastTotalCounts),
+                  static_cast<long long>(gZeroOffsetCounts));
+  } else {
+    float recovered = constrain(gSavedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
+    if (gSavedEncValid) {
+      int32_t diff = static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gSavedEncAng);
+      if (diff > 32767) diff -= 65536;
+      if (diff < -32768) diff += 65536;
+      if (abs(diff) < 16384) {
+        const float deltaUnits = static_cast<float>(static_cast<double>(diff) / COUNTS_PER_DIAL_UNIT);
+        recovered = constrain(
+            roundf((recovered + deltaUnits) * 10.0f) / 10.0f,
+            GrinderMechanics::MIN_SETTING,
+            gMaxSetting);
+      }
+    }
+    gCurrentSetting = recovered;
+    gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
+    gDirtyPos = true;
+    gLastMotionChangeMs = millis();
+    Serial.printf("[SERVO] Recovered power-cycle pos: dial=%.1f (cnt=%lld, new zero=%lld)\n",
+                  gCurrentSetting,
+                  static_cast<long long>(gLastTotalCounts),
+                  static_cast<long long>(gZeroOffsetCounts));
+  }
+  gTargetSetting = gCurrentSetting;
+  gStageTarget = gCurrentSetting;
+}
+
 void sendMoveRawPulses(int32_t hwPulses) {
   if (!gHardwareDetected || hwPulses == 0) {
     return;
@@ -224,8 +279,12 @@ namespace Servo42C {
 void begin() {
   loadPersistedScaleLimit();
   gCalPrefs.begin("cf64v-cal", false);
-  const float savedDial = gCalPrefs.getFloat("dial", 14.0f);
-  const uint16_t savedEncAng = gCalPrefs.getUShort("enc_ang", 0);
+  gSavedDial = gCalPrefs.getFloat("dial", 14.0f);
+  gSavedEncAng = gCalPrefs.getUShort("enc_ang", 0);
+  gSavedEncValid = gCalPrefs.getBool("enc_ok", false);
+  gSavedZeroCnt = gCalPrefs.getLong64("zero_cnt", 0);
+  gSavedLastCnt = gCalPrefs.getLong64("last_cnt", 0);
+  gSavedHasZeroCnt = gCalPrefs.getBool("zero_ok", false);
   gCalibrated = gCalPrefs.getBool("cal", false);
   gHoldTorque = gCalPrefs.getBool("hold", true);
   gMotorSpeed = constrain(
@@ -238,12 +297,13 @@ void begin() {
       GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
   gCalPrefs.end();
 
-  gCurrentSetting = constrain(savedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
+  gCurrentSetting = constrain(gSavedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gTargetSetting = gCurrentSetting;
   gStageTarget = gCurrentSetting;
   gBacklashStage = BacklashStage::NONE;
   gHasPendingTarget = false;
   gLastSavedDial = gCurrentSetting;
+  gLastSavedEncValue = gSavedEncAng;
 
   gServoSerial.begin(
       HardwareConfig::SERVO_UART_BAUD,
@@ -251,18 +311,15 @@ void begin() {
       HardwareConfig::SERVO_UART_RX,
       HardwareConfig::SERVO_UART_TX);
 
-  probeHardware();
+  for (int attempt = 0; attempt < 3 && !gHardwareDetected; ++attempt) {
+    if (attempt > 0) {
+      delay(100);
+    }
+    probeHardware();
+  }
 
   if (gHardwareDetected) {
-    int32_t diff = static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(savedEncAng);
-    if (diff > 32767) diff -= 65536;
-    if (diff < -32768) diff += 65536;
-    const float deltaUnits = static_cast<float>(static_cast<double>(diff) / COUNTS_PER_DIAL_UNIT);
-    gCurrentSetting = constrain(
-        roundf((gCurrentSetting + deltaUnits) * 10.0f) / 10.0f,
-        GrinderMechanics::MIN_SETTING, gMaxSetting);
-    gTargetSetting = gCurrentSetting;
-    gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
+    recoverPositionFromHardware();
   }
   if (gHoldTorque) {
     refreshHoldTimer();
@@ -401,7 +458,10 @@ void update() {
       gLastReprobeMs = now;
       probeHardware();
       if (gHardwareDetected) {
-        gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
+        recoverPositionFromHardware();
+        if (gExtPosCb != nullptr) {
+          gExtPosCb(gCurrentSetting);
+        }
         if (gHoldTorque) {
           refreshHoldTimer();
         } else {
@@ -416,9 +476,14 @@ void update() {
     releaseMotorNow();
   }
 
-  if (gHardwareDetected && gDirtyPos && !gMoving && (now - gLastMotionChangeMs >= 10000UL)) {
+  if (gHardwareDetected && !gMoving && (gDirtyPos || !gSavedHasZeroCnt) &&
+      (now - gLastMotionChangeMs >= 2000UL)) {
     gDirtyPos = false;
-    if (fabsf(gCurrentSetting - gLastSavedDial) >= 0.05f) {
+    const bool dialChanged = fabsf(gCurrentSetting - gLastSavedDial) >= 0.05f;
+    const bool encChanged = abs(static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gLastSavedEncValue)) >= 30;
+    const bool countsChanged = llabs(gLastTotalCounts - gSavedLastCnt) >= 30;
+    const bool zeroChanged = (gZeroOffsetCounts != gSavedZeroCnt);
+    if (dialChanged || encChanged || countsChanged || zeroChanged || !gSavedHasZeroCnt) {
       savePositionNow();
     }
   }
@@ -468,16 +533,12 @@ void setZeroHome(float currentCalibrationSetting) {
   gCalibrated = true;
   gDirtyPos = false;
   if (gHardwareDetected) {
-    int32_t carry = 0;
-    uint16_t val = 0;
-    if (readEncoder(carry, val)) {
-      gLastEncValue = val;
-      gLastTotalCounts = (static_cast<int64_t>(carry) * 65536LL) + static_cast<int64_t>(val);
-    }
     const uint8_t cmd[2] = {0xE0, 0x92};
     sendFrame(cmd, sizeof(cmd));
     uint8_t ack[3] = {0};
     readResponse(ack, sizeof(ack), 20);
+    delay(10);
+    refreshEncoderNow();
   }
   gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(clamped) * COUNTS_PER_DIAL_UNIT);
   savePositionNow();
@@ -540,15 +601,39 @@ int64_t getRawEncoderCounts() {
 }
 
 void savePositionNow() {
+  if (gHardwareDetected && !gMoving && refreshEncoderNow()) {
+    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
+    gCurrentSetting = constrain(
+        roundf(static_cast<float>(rawDial) * 10.0f) / 10.0f,
+        GrinderMechanics::MIN_SETTING,
+        gMaxSetting);
+  }
   BoardCrowPanel::beginFlashWrite();
   gCalPrefs.begin("cf64v-cal", false);
   gCalPrefs.putFloat("dial", gCurrentSetting);
   gCalPrefs.putUShort("enc_ang", gLastEncValue);
+  gCalPrefs.putBool("enc_ok", gHardwareDetected);
+  gCalPrefs.putLong64("zero_cnt", gZeroOffsetCounts);
+  gCalPrefs.putLong64("last_cnt", gLastTotalCounts);
+  gCalPrefs.putBool("zero_ok", gHardwareDetected);
   gCalPrefs.putBool("cal", gCalibrated);
   gCalPrefs.putBool("hold", gHoldTorque);
   gCalPrefs.end();
   BoardCrowPanel::endFlashWrite();
   gLastSavedDial = gCurrentSetting;
+  gLastSavedEncValue = gLastEncValue;
+  gSavedDial = gCurrentSetting;
+  gSavedEncAng = gLastEncValue;
+  gSavedZeroCnt = gZeroOffsetCounts;
+  gSavedLastCnt = gLastTotalCounts;
+  if (gHardwareDetected) {
+    gSavedEncValid = true;
+    gSavedHasZeroCnt = true;
+  }
+}
+
+float getLastSavedDial() {
+  return gLastSavedDial;
 }
 
 void loadPersistedScaleLimit() {

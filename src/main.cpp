@@ -71,6 +71,7 @@ void processSerialCli() {
                       Servo42C::isHardwareDetected() ? "SERVO42C" : "SIM",
                       Servo42C::isCalibrated() ? "yes" : "no");
       } else if (gSerialBuf == "reboot") {
+        Servo42C::savePositionNow();
         ESP.restart();
       } else if (gSerialBuf == "help") {
         Serial.println("Commands: status | profiles | move <0..90> | zero | gm <ip> | discover | wifi <ssid> <pass> | reboot");

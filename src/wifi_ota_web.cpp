@@ -63,8 +63,9 @@ void startOtaAndMdns() {
   ArduinoOTA.onStart([]() {
     gOtaBusy = true;
     gOtaPct = 0;
-    Serial.println("[OTA] Start -> stopping display DMA");
+    Serial.println("[OTA] Start -> saving dial pos & stopping display DMA");
     Serial.flush();
+    Servo42C::savePositionNow();
     BoardCrowPanel::stopForOta();
   });
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
@@ -102,6 +103,7 @@ void startWebServer() {
     doc["firmwareVersion"] = FirmwareInfo::VERSION;
     doc["dialCurrent"] = Servo42C::getCurrentSetting();
     doc["dialTarget"] = Servo42C::getTargetSetting();
+    doc["savedDial"] = Servo42C::getLastSavedDial();
     doc["isMoving"] = Servo42C::isMoving();
     doc["motorDetected"] = Servo42C::isHardwareDetected();
     doc["calibrated"] = Servo42C::isCalibrated();
