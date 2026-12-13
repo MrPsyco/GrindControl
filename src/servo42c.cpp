@@ -280,24 +280,25 @@ namespace Servo42C {
 
 void begin() {
   loadPersistedScaleLimit();
-  gCalPrefs.begin("cf64v-cal", false);
-  gSavedDial = gCalPrefs.getFloat("dial", 14.0f);
-  gSavedEncAng = gCalPrefs.getUShort("enc_ang", 0);
-  gSavedEncValid = gCalPrefs.getBool("enc_ok", false);
-  gSavedZeroCnt = gCalPrefs.getLong64("zero_cnt", 0);
-  gSavedLastCnt = gCalPrefs.getLong64("last_cnt", 0);
-  gSavedHasZeroCnt = gCalPrefs.getBool("zero_ok", false);
-  gCalibrated = gCalPrefs.getBool("cal", false);
-  gHoldTorque = gCalPrefs.getBool("hold", true);
-  gMotorSpeed = constrain(
-      gCalPrefs.getUChar("speed", GrinderMechanics::DEFAULT_MOTOR_SPEED),
-      GrinderMechanics::MIN_MOTOR_SPEED,
-      GrinderMechanics::MAX_MOTOR_SPEED);
-  gBacklashUnits = roundf(constrain(
-      gCalPrefs.getFloat("backlash", GrinderMechanics::DEFAULT_BACKLASH_UNITS),
-      GrinderMechanics::MIN_BACKLASH_UNITS,
-      GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
-  gCalPrefs.end();
+  if (gCalPrefs.begin("cf64v-cal", true)) {
+    gSavedDial = gCalPrefs.getFloat("dial", 14.0f);
+    gSavedEncAng = gCalPrefs.getUShort("enc_ang", 0);
+    gSavedEncValid = gCalPrefs.getBool("enc_ok", false);
+    gSavedZeroCnt = gCalPrefs.getLong64("zero_cnt", 0);
+    gSavedLastCnt = gCalPrefs.getLong64("last_cnt", 0);
+    gSavedHasZeroCnt = gCalPrefs.getBool("zero_ok", false);
+    gCalibrated = gCalPrefs.getBool("cal", false);
+    gHoldTorque = gCalPrefs.getBool("hold", true);
+    gMotorSpeed = constrain(
+        gCalPrefs.getUChar("speed", GrinderMechanics::DEFAULT_MOTOR_SPEED),
+        GrinderMechanics::MIN_MOTOR_SPEED,
+        GrinderMechanics::MAX_MOTOR_SPEED);
+    gBacklashUnits = roundf(constrain(
+        gCalPrefs.getFloat("backlash", GrinderMechanics::DEFAULT_BACKLASH_UNITS),
+        GrinderMechanics::MIN_BACKLASH_UNITS,
+        GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
+    gCalPrefs.end();
+  }
 
   gCurrentSetting = constrain(gSavedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
   gTargetSetting = gCurrentSetting;
@@ -491,7 +492,7 @@ void update() {
   }
 
   if (gHardwareDetected && !gMoving && (gDirtyPos || !gSavedHasZeroCnt) &&
-      (now - gLastMotionChangeMs >= 2000UL)) {
+      (now >= 10000UL) && (now - gLastMotionChangeMs >= 2000UL)) {
     gDirtyPos = false;
     const bool dialChanged = fabsf(gCurrentSetting - gLastSavedDial) >= 0.05f;
     const bool encChanged = abs(static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gLastSavedEncValue)) >= 30;

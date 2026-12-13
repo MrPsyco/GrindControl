@@ -93,6 +93,8 @@ void setup() {
   Servo42C::loadPersistedScaleLimit();
   ProfileStore::begin();
   WifiOtaWeb::begin();
+  Servo42C::setExternalPositionCallback(UiCf64v::onExternalManualPosition);
+  Servo42C::begin();
 
   Serial.println("[BOOT] Starting BoardCrowPanel...");
   Serial.flush();
@@ -102,9 +104,6 @@ void setup() {
       delay(1000);
     }
   }
-
-  Servo42C::setExternalPositionCallback(UiCf64v::onExternalManualPosition);
-  Servo42C::begin();
 
   Serial.println("[BOOT] Starting UI...");
   Serial.flush();

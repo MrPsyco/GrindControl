@@ -452,10 +452,19 @@ void stopForOta() {
   if (gEncTaskHandle != nullptr) {
     vTaskSuspend(gEncTaskHandle);
   }
+  if (gBoardReady) {
+    const uint32_t startVsync = gLcdVsyncCount;
+    const unsigned long waitStart = millis();
+    while (gLcdVsyncCount == startVsync && (millis() - waitStart) < 35UL) {
+      delayMicroseconds(100);
+    }
+  }
   LCD_CAM.lc_dma_int_ena.val = 0;
   LCD_CAM.lc_dma_int_clr.val = 0xFFFFFFFF;
   LCD_CAM.lcd_user.lcd_start = 0;
   LCD_CAM.lcd_user.lcd_dout = 0;
+  delay(2);
+  gBoardReady = false;
 }
 
 void beginFlashWrite() {
@@ -477,7 +486,7 @@ void beginFlashWrite() {
   LCD_CAM.lc_dma_int_clr.val = 0xFFFFFFFF;
   LCD_CAM.lcd_user.lcd_start = 0;
   LCD_CAM.lcd_user.lcd_dout = 0;
-  delayMicroseconds(250);
+  delay(2);
 }
 
 void endFlashWrite() {

@@ -26,6 +26,7 @@ String gGmHost = NetworkDefaults::DEFAULT_GAGGIMATE_HOST;
 
 NetStatus gNetStatus = NetStatus::SETUP_AP;
 unsigned long gConnectStartedMs = 0;
+unsigned long gLastStaRetryMs = 0;
 bool gApStarted = false;
 bool gOtaStarted = false;
 bool gWebStarted = false;
@@ -40,9 +41,11 @@ void startFallbackAp() {
   if (gApStarted) {
     return;
   }
+  WiFi.persistent(false);
   WiFi.mode(gSsid.length() > 0 ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(NetworkDefaults::SETUP_AP_SSID);
   gApStarted = true;
+  gLastStaRetryMs = millis();
   if (gNetStatus != NetStatus::STA_CONNECTED) {
     gNetStatus = NetStatus::SETUP_AP;
   }
@@ -63,10 +66,10 @@ void startOtaAndMdns() {
   ArduinoOTA.onStart([]() {
     gOtaBusy = true;
     gOtaPct = 0;
-    Serial.println("[OTA] Start -> saving dial pos & stopping display DMA");
+    Serial.println("[OTA] Start -> stopping display DMA & saving dial pos");
     Serial.flush();
-    Servo42C::savePositionNow();
     BoardCrowPanel::stopForOta();
+    Servo42C::savePositionNow();
   });
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
     if (total > 0) {
@@ -81,6 +84,8 @@ void startOtaAndMdns() {
   ArduinoOTA.onError([](ota_error_t err) {
     gOtaBusy = false;
     Serial.printf("[OTA] Error[%u]\n", static_cast<unsigned>(err));
+    delay(200);
+    ESP.restart();
   });
   ArduinoOTA.begin();
   gOtaStarted = true;
@@ -468,6 +473,7 @@ void beginStaConnect() {
     startFallbackAp();
     return;
   }
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.setHostname(NetworkDefaults::MDNS_HOSTNAME);
@@ -498,7 +504,7 @@ void update() {
       gNetStatus = NetStatus::STA_CONNECTED;
       Serial.printf("[NET] Connected! IP=%s\n", WiFi.localIP().toString().c_str());
       startOtaAndMdns();
-    } else if (millis() - gConnectStartedMs > 12000) {
+    } else if (millis() - gConnectStartedMs > 20000UL) {
       Serial.println("[NET] STA connect timeout -> enabling Setup AP fallback");
       startFallbackAp();
     }
@@ -520,6 +526,9 @@ void update() {
     if (gSsid.length() > 0 && WiFi.status() == WL_CONNECTED) {
       gNetStatus = NetStatus::STA_CONNECTED;
       startOtaAndMdns();
+    } else if (gSsid.length() > 0 && (millis() - gLastStaRetryMs >= 30000UL)) {
+      gLastStaRetryMs = millis();
+      WiFi.begin(gSsid.c_str(), gPass.c_str());
     }
   }
 
