@@ -229,32 +229,6 @@ details summary::-webkit-details-marker{display:none}
   <div id="tab-settings" class="tabpanel">
     <section class="card">
       <div class="card-head">
-        <h2>GaggiMate Verbindung</h2>
-        <span class="pill" id="gmCountPill">0 GM-Profile</span>
-      </div>
-      <div class="hint" id="gmStatusLine" style="margin-bottom:10px">Status: -</div>
-      <div class="field">
-        <label for="gmHost">GaggiMate IP / Hostname</label>
-        <div class="inline-row" style="flex-wrap:nowrap">
-          <input type="text" id="gmHost" placeholder="z. B. 192.168.1.126">
-          <button onclick="saveGmHost()">Verbinden</button>
-          <button class="btn-sec" id="btnDiscover" onclick="discoverGm()">Suchen</button>
-        </div>
-      </div>
-      <label class="sw-row">
-        <div class="sw-txt">
-          <b>GM Auto-Sync bei Bohnenwechsel</b>
-          <small>Schaltet verknüpftes GaggiMate-Profil automatisch um</small>
-        </div>
-        <div class="sw">
-          <input type="checkbox" id="chkSyncToGm" onchange="toggleSyncToGm(this.checked)">
-          <span class="sw-track"></span>
-        </div>
-      </label>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
         <h2>Motor &amp; Kalibrierung</h2>
         <span class="pill" id="coilPill">Spulen: -</span>
       </div>
@@ -329,6 +303,33 @@ details summary::-webkit-details-marker{display:none}
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('standby')">Standby</button>
             </div>
           </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="detGmConn">
+        <summary><span>GaggiMate Verbindung</span><span class="inline-row" style="gap:8px"><span class="pill" id="gmCountPill">0 GM-Profile</span><span>&#9662;</span></span></summary>
+        <div style="margin-top:12px">
+          <div class="hint" id="gmStatusLine" style="margin-bottom:10px">Status: -</div>
+          <div class="field">
+            <label for="gmHost">GaggiMate IP / Hostname</label>
+            <div class="inline-row" style="flex-wrap:nowrap">
+              <input type="text" id="gmHost" placeholder="z. B. 192.168.1.126">
+              <button onclick="saveGmHost()">Verbinden</button>
+              <button class="btn-sec" id="btnDiscover" onclick="discoverGm()">Suchen</button>
+            </div>
+          </div>
+          <label class="sw-row">
+            <div class="sw-txt">
+              <b>GM Auto-Sync bei Bohnenwechsel</b>
+              <small>Schaltet verknüpftes GaggiMate-Profil automatisch um</small>
+            </div>
+            <div class="sw">
+              <input type="checkbox" id="chkSyncToGm" onchange="toggleSyncToGm(this.checked)">
+              <span class="sw-track"></span>
+            </div>
+          </label>
         </div>
       </details>
     </section>
