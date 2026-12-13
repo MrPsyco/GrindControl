@@ -1,6 +1,7 @@
 #pragma once
 #include <pgmspace.h>
 
+// Auto-generated from web/ by scripts/build_web_ui.py
 static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(<!doctype html>
 <html lang="de">
 <head>
@@ -45,7 +46,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:26px;cursor:point
 .step-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .step-row button{min-height:40px;padding:8px 6px}
 .inline-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text],input[type=number],input[type=password],select{
+input[type=text],input[type=number],input[type=password],input[type=file],select{
   width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:.93rem
 }
 button{
@@ -71,6 +72,8 @@ button:disabled{opacity:.5;cursor:wait}
 .pright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .pgrind{font-size:1.3rem;font-weight:800;color:var(--accent);min-width:44px;text-align:right;margin-right:4px}
 .field{margin-bottom:10px}.field label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+.mech-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:520px){.mech-grid{grid-template-columns:1fr}}
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);cursor:pointer}
 .sw-txt{font-size:.88rem}.sw-txt small{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
 .sw{position:relative;width:44px;height:25px;flex:none}
@@ -101,6 +104,8 @@ details summary::-webkit-details-marker{display:none}
 .diag-box{padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid var(--border)}
 .diag-box small{display:block;font-size:.72rem;color:var(--muted)}
 .diag-box b{font-size:.88rem}
+.prog-wrap{width:100%;height:10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);overflow:hidden;display:none}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .15s}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-bg.open{display:flex}
 .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
@@ -156,7 +161,7 @@ details summary::-webkit-details-marker{display:none}
             <circle id="arcKnob" cx="100" cy="100" r="5.5" fill="#fafafa"/>
           </svg>
           <div class="dial-center">
-            <div class="dial-sub" id="dialTop">Burr Gap 117 µm</div>
+            <div class="dial-sub" id="dialTop">Burr Gap 88 µm</div>
             <div class="dial-val" id="dialMain">14.0</div>
             <div class="dial-sub" id="dialSub">Partikel ~249 µm</div>
             <div class="dial-method" id="dialMethod" style="color:var(--accent)">Espresso</div>
@@ -202,7 +207,7 @@ details summary::-webkit-details-marker{display:none}
     <section class="card">
       <details>
         <summary>Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
-        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung / 120</code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> (Referenz-Chart):</div>
+        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung × 1000 / <span id="chartUnitsPerRev">120</span></code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> (Referenz-Chart):</div>
         <table class="gtable">
           <thead><tr><th>Brühmethode</th><th>Skala</th><th>Partikel (µm)</th><th style="text-align:right">Mitte</th></tr></thead>
           <tbody id="grindTableBody"></tbody>
@@ -260,7 +265,7 @@ details summary::-webkit-details-marker{display:none}
           <div class="hint" style="margin-top:4px">Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).</div>
         </div>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro 360°-Umdrehung = 120 Einheiten)</label></div>
+          <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro 360°-Umdrehung)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
             <button class="btn-sec" onclick="savePitch()">Speichern</button>
@@ -272,7 +277,7 @@ details summary::-webkit-details-marker{display:none}
             <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
             <button class="btn-sec" onclick="saveMaxScale()">Speichern</button>
           </div>
-          <div class="hint" style="margin-top:4px">Skala 0–90 = 270° (~870 µm), 1 volle Umdrehung = 120. Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht (z. B. 155 für Cold Brew ~1400 µm).</div>
+          <div class="hint" style="margin-top:4px">Skala 0–90 = 270° (~870 µm). Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht.</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
           <div style="font-weight:700;font-size:.92rem;margin-bottom:4px">Nullpunkt-Kalibrierung (CAL 0)</div>
@@ -280,6 +285,42 @@ details summary::-webkit-details-marker{display:none}
           <button class="btn-danger" onclick="calZero()">CAL 0 (Nullpunkt auf 0.0 setzen)</button>
         </div>
       </div>
+    </section>
+
+    <section class="card">
+      <details id="detMech">
+        <summary><span>Mühlen-Mechanik (Universal)</span><span class="inline-row" style="gap:8px"><span class="pill" id="mechRatioPill">5.50:1</span><span>&#9662;</span></span></summary>
+        <div style="display:grid;gap:12px;margin-top:12px">
+          <div class="mech-grid">
+            <div class="field" style="margin-bottom:0">
+              <label for="mechRingTeeth">Ring-Zähne (20–300)</label>
+              <input type="number" id="mechRingTeeth" min="20" max="300" step="1" value="110" oninput="updateMechRatioPreview()">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="mechPulleyTeeth">Pulley-Zähne (10–80)</label>
+              <input type="number" id="mechPulleyTeeth" min="10" max="80" step="1" value="20" oninput="updateMechRatioPreview()">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="mechUnitsPerRev">Skala / 360° (10–360)</label>
+              <input type="number" id="mechUnitsPerRev" min="10" max="360" step="1" value="120">
+            </div>
+          </div>
+          <label class="sw-row">
+            <div class="sw-txt">
+              <b>Motor-Drehrichtung invertieren</b>
+              <small>An = CCW gröber (+) / CW feiner (-)</small>
+            </div>
+            <div class="sw">
+              <input type="checkbox" id="chkInvertDir" checked>
+              <span class="sw-track"></span>
+            </div>
+          </label>
+          <div class="inline-row" style="justify-content:space-between">
+            <div class="hint">Aktueller Mahlgrad bleibt erhalten; Nullpunkt-Offset wird automatisch angepasst.</div>
+            <button class="btn-sec" id="btnSaveMech" onclick="saveMechanics()">Mechanik speichern</button>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section class="card">
@@ -330,6 +371,23 @@ details summary::-webkit-details-marker{display:none}
               <span class="sw-track"></span>
             </div>
           </label>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="detOta">
+        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.5</span><span>&#9662;</span></span></summary>
+        <div style="display:grid;gap:10px;margin-top:12px">
+          <div class="field" style="margin-bottom:0">
+            <label for="otaFile">Firmware-Datei (<code>firmware.bin</code>)</label>
+            <input type="file" id="otaFile" accept=".bin">
+          </div>
+          <div class="inline-row">
+            <button id="btnOtaUpload" onclick="uploadFirmware()">Firmware installieren</button>
+            <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vorher im NVS gesichert.</span>
+          </div>
+          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
         </div>
       </details>
     </section>
@@ -404,9 +462,15 @@ details summary::-webkit-details-marker{display:none}
 <div id="toast"></div>
 
 <script>
-let state = {dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90, motorSpeed:10, backlashUnits:0.8, motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80, gmConnected:false, gmProfilesCount:0, profilesCount:0};
+let state = {
+  dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90,
+  motorSpeed:10, backlashUnits:0.8, ringTeeth:110, pulleyTeeth:20, unitsPerRev:120, invertDir:true,
+  motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80,
+  gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.5'
+};
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
+let otaUploading = false;
 let lastChartKey = '';
 let lastProfKey = '';
 let lastMaxScale = 90;
@@ -432,7 +496,15 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 async function api(url, body){
   const opt = body ? {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(body)} : {};
   const r = await fetch(url, opt);
-  return await r.json();
+  let data = {};
+  try{ data = await r.json(); }catch(e){}
+  if(!r.ok){
+    if(data && typeof data === 'object'){
+      data.ok = false;
+      if(!data.error) data.error = 'HTTP ' + r.status;
+    }
+  }
+  return data;
 }
 
 function switchTab(tab){
@@ -459,10 +531,16 @@ function renderDisplayMode(mode){
   [0,1,2].forEach(i => document.getElementById('dm'+i).classList.toggle('active', i === Number(mode)));
 }
 
+function calcBurrGapUm(dial, pitchMm, unitsRev){
+  const u = Number(unitsRev) || 120;
+  return Math.round(Math.max(0, Number(dial)||0) * ((Number(pitchMm)||0.75) * 1000 / u));
+}
+
 function renderGrindGuide(dial, pitch, maxS){
   const v = Number(dial) || 0;
   const m = Number(maxS) || 90;
-  const key = v.toFixed(1) + ':' + pitch.toFixed(2) + ':' + m;
+  const u = Number(state.unitsPerRev) || 120;
+  const key = v.toFixed(1) + ':' + pitch.toFixed(2) + ':' + m + ':' + u.toFixed(0);
   if(key === lastChartKey) return;
   lastChartKey = key;
   const rows = GRIND_CHART.map(r => [r[0], r[1], Math.min(r[2], m)]);
@@ -525,7 +603,8 @@ function updateDialUI(target, actual){
   ZONES.forEach((z, idx) => document.getElementById('zArc'+idx).setAttribute('stroke', idx === zi ? z.on : z.dim));
 
   const pitch = Number(state.threadPitchMm) || 0.75;
-  const gap = Math.round(t * ((pitch * 1000) / 120));
+  const uRev = Number(state.unitsPerRev) || 120;
+  const gap = calcBurrGapUm(t, pitch, uRev);
   const part = Math.round(135 + t * (735 / 90));
   const dm = Number(state.displayMode) || 0;
   let top='', main='', sub='';
@@ -581,9 +660,11 @@ async function moveTo(v){
   sliding = false;
   const maxS = Number(state.maxSetting) || 90;
   const val = Math.max(0, Math.min(maxS, Number(v)||0)).toFixed(1);
-  await fetch(`/api/move?grind=${encodeURIComponent(val)}&json=1`);
-  toast(`Fahre auf ${val}`);
-  refreshStatus();
+  try{
+    await fetch(`/api/move?grind=${encodeURIComponent(val)}&json=1`);
+    toast(`Fahre auf ${val}`);
+    refreshStatus();
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function nudge(delta){
@@ -617,59 +698,107 @@ async function toggleStandbyHeader(){
 }
 
 async function savePitch(){
-  const raw = document.getElementById('pitchMm').value;
-  const res = await api('/api/cal/pitch', {pitchMm: String(raw), json:'1'});
-  if(res.ok){
-    state.threadPitchMm = Number(res.threadPitchMm) || 0.75;
-    document.getElementById('pitchMm').value = state.threadPitchMm.toFixed(2);
-    document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
-    updateDialUI(state.dialTarget, state.dialCurrent);
-    toast('Gewindesteigung gespeichert');
-  }
+  try{
+    const raw = document.getElementById('pitchMm').value;
+    const res = await api('/api/cal/pitch', {pitchMm: String(raw), json:'1'});
+    if(res.ok){
+      state.threadPitchMm = Number(res.threadPitchMm) || 0.75;
+      document.getElementById('pitchMm').value = state.threadPitchMm.toFixed(2);
+      document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
+      updateDialUI(state.dialTarget, state.dialCurrent);
+      toast('Gewindesteigung gespeichert');
+    } else toast('Fehler beim Speichern');
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function saveMaxScale(){
-  const raw = document.getElementById('maxScale').value;
-  const res = await api('/api/cal/max-scale', {maxSetting: String(raw), json:'1'});
-  if(res.ok){
-    const m = Number(res.maxSetting) || 90;
-    state.maxSetting = m;
-    document.getElementById('maxScale').value = String(Math.round(m));
-    updateScaleControls(m);
-    updateDialUI(state.dialTarget, state.dialCurrent);
-    toast(`Max. Skala auf ${Math.round(m)} gespeichert`);
-    refreshStatus();
-  }
+  try{
+    const raw = document.getElementById('maxScale').value;
+    const res = await api('/api/cal/max-scale', {maxSetting: String(raw), json:'1'});
+    if(res.ok){
+      const m = Number(res.maxSetting) || 90;
+      state.maxSetting = m;
+      document.getElementById('maxScale').value = String(Math.round(m));
+      updateScaleControls(m);
+      updateDialUI(state.dialTarget, state.dialCurrent);
+      toast(`Max. Skala auf ${Math.round(m)} gespeichert`);
+      refreshStatus();
+    } else toast('Fehler beim Speichern');
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function saveMotorSpeed(){
-  const raw = document.getElementById('motorSpeed').value;
-  const res = await api('/api/motor/speed', {speed: String(raw), json:'1'});
-  if(res.ok){
-    const sp = Number(res.motorSpeed) || 10;
-    state.motorSpeed = sp;
-    document.getElementById('motorSpeed').value = String(sp);
-    document.getElementById('motorSpeedVal').textContent = String(sp);
-    toast(`Motor-Geschwindigkeit auf ${sp} gespeichert`);
-  }
+  try{
+    const raw = document.getElementById('motorSpeed').value;
+    const res = await api('/api/motor/speed', {speed: String(raw), json:'1'});
+    if(res.ok){
+      const sp = Number(res.motorSpeed) || 10;
+      state.motorSpeed = sp;
+      document.getElementById('motorSpeed').value = String(sp);
+      document.getElementById('motorSpeedVal').textContent = String(sp);
+      toast(`Motor-Geschwindigkeit auf ${sp} gespeichert`);
+    } else toast('Fehler beim Speichern');
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function saveBacklash(){
-  const raw = document.getElementById('backlashUnits').value;
-  const res = await api('/api/motor/backlash', {backlash: String(raw), json:'1'});
-  if(res.ok){
-    const bl = Number(res.backlashUnits ?? 0.8);
-    state.backlashUnits = bl;
-    document.getElementById('backlashUnits').value = bl.toFixed(1);
-    toast(`Anti-Backlash auf ${bl.toFixed(1)} gespeichert`);
+  try{
+    const raw = document.getElementById('backlashUnits').value;
+    const res = await api('/api/motor/backlash', {backlash: String(raw), json:'1'});
+    if(res.ok){
+      const bl = Number(res.backlashUnits ?? 0.8);
+      state.backlashUnits = bl;
+      document.getElementById('backlashUnits').value = bl.toFixed(1);
+      toast(`Anti-Backlash auf ${bl.toFixed(1)} gespeichert`);
+    } else toast('Fehler beim Speichern');
+  }catch(e){ toast('Verbindungsfehler'); }
+}
+
+function updateMechRatioPreview(){
+  const r = Number(document.getElementById('mechRingTeeth').value) || 110;
+  const p = Number(document.getElementById('mechPulleyTeeth').value) || 20;
+  if(p > 0){
+    document.getElementById('mechRatioPill').textContent = `${(r / p).toFixed(2)}:1`;
+  }
+}
+
+async function saveMechanics(){
+  const btn = document.getElementById('btnSaveMech');
+  btn.disabled = true;
+  try{
+    const res = await api('/api/cal/mechanics', {
+      ringTeeth: String(document.getElementById('mechRingTeeth').value),
+      pulleyTeeth: String(document.getElementById('mechPulleyTeeth').value),
+      unitsPerRev: String(document.getElementById('mechUnitsPerRev').value),
+      invertDir: document.getElementById('chkInvertDir').checked ? '1' : '0'
+    });
+    if(res.ok){
+      state.ringTeeth = Number(res.ringTeeth) || 110;
+      state.pulleyTeeth = Number(res.pulleyTeeth) || 20;
+      state.unitsPerRev = Number(res.unitsPerRev) || 120;
+      state.invertDir = !!res.invertDir;
+      document.getElementById('chartUnitsPerRev').textContent = String(Math.round(state.unitsPerRev));
+      updateMechRatioPreview();
+      updateDialUI(state.dialTarget, state.dialCurrent);
+      toast(`Mechanik gespeichert (${Number(res.beltRatio).toFixed(2)}:1)`);
+      refreshStatus();
+    } else {
+      toast(res.error === 'motor_moving_or_invalid' ? 'Motor bewegt sich oder ungültig' : ('Fehler: ' + (res.error || 'Speichern fehlgeschlagen')));
+    }
+  } catch(e){
+    toast('Verbindungsfehler');
+  } finally {
+    btn.disabled = false;
   }
 }
 
 async function calZero(){
   if(!confirm('Aktuelle physische Position wirklich dauerhaft als Nullpunkt 0.0 setzen?')) return;
-  await api('/api/zero', {json:'1'});
-  toast('Nullpunkt auf 0.0 gesetzt');
-  await refreshAll(true);
+  try{
+    await api('/api/zero', {json:'1'});
+    toast('Nullpunkt auf 0.0 gesetzt');
+    await refreshAll(true);
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function toggleHold(on){
@@ -698,22 +827,107 @@ async function discoverGm(){
     } else {
       toast('Kein GaggiMate im mDNS gefunden');
     }
+  } catch(e){
+    toast('Suche fehlgeschlagen');
   } finally {
     btn.disabled = false; btn.textContent = 'Suchen';
   }
 }
 
 async function toggleSyncToGm(on){
-  await api('/api/gm/config', {syncToGm: on ? '1' : '0', json:'1'});
-  toast(on ? 'GM Auto-Sync aktiv' : 'GM Auto-Sync aus');
+  try{
+    await api('/api/gm/config', {syncToGm: on ? '1' : '0', json:'1'});
+    toast(on ? 'GM Auto-Sync aktiv' : 'GM Auto-Sync aus');
+  }catch(e){ toast('Verbindungsfehler'); }
 }
 
 async function saveWifi(){
   const ssid = document.getElementById('wifiSsid').value.trim();
   const pass = document.getElementById('wifiPass').value;
   if(!ssid) return;
-  await api('/api/wifi', {ssid, pass, json:'1'});
-  toast('WLAN gespeichert, verbinde...');
+  try{
+    await api('/api/wifi', {ssid, pass, json:'1'});
+    toast('WLAN gespeichert, verbinde...');
+  }catch(e){ toast('Verbindungsfehler'); }
+}
+
+function uploadFirmware(){
+  const inp = document.getElementById('otaFile');
+  const file = inp.files && inp.files[0];
+  if(!file){ toast('Bitte zuerst firmware.bin wählen'); return; }
+  if(!file.name.toLowerCase().endsWith('.bin')){ toast('Nur .bin-Dateien erlaubt'); return; }
+  if(!confirm(`Firmware "${file.name}" jetzt installieren? Das Gerät startet danach neu.`)) return;
+
+  const btn = document.getElementById('btnOtaUpload');
+  const st = document.getElementById('otaStatus');
+  const prog = document.getElementById('otaProg');
+  const fill = document.getElementById('otaFill');
+  otaUploading = true;
+  btn.disabled = true;
+  prog.style.display = 'block';
+  fill.style.width = '0%';
+  st.textContent = 'Übertrage Firmware... 0%';
+
+  const fd = new FormData();
+  fd.append('firmware', file, file.name);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/ota/upload', true);
+  xhr.timeout = 120000;
+  const resetFail = msg => {
+    otaUploading = false;
+    btn.disabled = false;
+    st.textContent = msg;
+    toast('Firmware-Update fehlgeschlagen');
+  };
+  xhr.upload.onprogress = e => {
+    if(e.lengthComputable){
+      const pct = Math.min(99, Math.round((e.loaded * 100) / e.total));
+      fill.style.width = pct + '%';
+      st.textContent = `Übertrage Firmware... ${pct}%`;
+    }
+  };
+  xhr.onload = () => {
+    let res = {};
+    try{ res = JSON.parse(xhr.responseText || '{}'); }catch(e){}
+    if(xhr.status === 200 && res.ok){
+      fill.style.width = '100%';
+      st.textContent = 'Update installiert. Gerät startet neu...';
+      toast('OTA OK, warte auf Neustart...');
+      let tries = 0;
+      let checking = false;
+      const waitOnline = setInterval(async () => {
+        if(checking) return;
+        if(++tries > 45){
+          clearInterval(waitOnline);
+          otaUploading = false;
+          btn.disabled = false;
+          st.textContent = 'Neustart dauert länger – bitte Seite neu laden.';
+          return;
+        }
+        checking = true;
+        try{
+          const ac = new AbortController();
+          const tm = setTimeout(()=>ac.abort(), 1800);
+          const r = await fetch('/api/status', {signal: ac.signal});
+          clearTimeout(tm);
+          if(r.ok){
+            const s = await r.json();
+            if(s && s.firmwareVersion){
+              clearInterval(waitOnline);
+              location.reload();
+            }
+          }
+        }catch(e){}
+        finally{ checking = false; }
+      }, 2000);
+    } else {
+      resetFail('Fehler: ' + (res.error || ('HTTP ' + xhr.status)));
+    }
+  };
+  xhr.onerror = () => resetFail('Verbindungsfehler beim Upload');
+  xhr.onabort = () => resetFail('Upload abgebrochen');
+  xhr.ontimeout = () => resetFail('Zeitüberschreitung beim Upload');
+  xhr.send(fd);
 }
 
 async function loadScreenPreview(screenName){
@@ -778,12 +992,20 @@ function renderProfiles(){
       </div>
       <div class="pright">
         <div class="pgrind">${Number(p.grind).toFixed(1)}</div>
-        ${!isAct ? `<button class="btn-sm" onclick="selectProfile('${esc(p.id)}')">Aktivieren</button>` : ''}
-        <button class="btn-sec btn-sm" onclick="openModal('${esc(p.id)}')">Bearbeiten</button>
+        ${!isAct ? `<button class="btn-sm" data-action="select" data-id="${esc(p.id)}">Aktivieren</button>` : ''}
+        <button class="btn-sec btn-sm" data-action="edit" data-id="${esc(p.id)}">Bearbeiten</button>
       </div>
     </div>`;
   }).join('');
 }
+
+document.getElementById('profileList').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action][data-id]');
+  if(!btn) return;
+  const id = btn.getAttribute('data-id');
+  if(btn.getAttribute('data-action') === 'select') selectProfile(id);
+  else if(btn.getAttribute('data-action') === 'edit') openModal(id);
+});
 
 function openModal(id){
   const sel = document.getElementById('fGm');
@@ -816,22 +1038,24 @@ function closeModal(){document.getElementById('modalBg').classList.remove('open'
 
 async function submitProfile(e){
   e.preventDefault();
-  const res = await api('/api/profiles/save', {
-    id: document.getElementById('fId').value,
-    name: document.getElementById('fName').value.trim(),
-    grind: document.getElementById('fGrind').value,
-    note: document.getElementById('fNote').value.trim(),
-    gm: document.getElementById('fGm').value,
-    activate: document.getElementById('fActivate').checked ? '1' : '0',
-    json: '1'
-  });
-  if(res.ok){
-    closeModal();
-    toast('Bohnenprofil gespeichert');
-    await refreshAll(true);
-  } else {
-    toast('Fehler beim Speichern');
-  }
+  try{
+    const res = await api('/api/profiles/save', {
+      id: document.getElementById('fId').value,
+      name: document.getElementById('fName').value.trim(),
+      grind: document.getElementById('fGrind').value,
+      note: document.getElementById('fNote').value.trim(),
+      gm: document.getElementById('fGm').value,
+      activate: document.getElementById('fActivate').checked ? '1' : '0',
+      json: '1'
+    });
+    if(res.ok){
+      closeModal();
+      toast('Bohnenprofil gespeichert');
+      await refreshAll(true);
+    } else {
+      toast('Fehler beim Speichern');
+    }
+  }catch(err){ toast('Verbindungsfehler'); }
 }
 
 async function selectProfile(id){
@@ -856,9 +1080,11 @@ async function deleteEditingProfile(){
 }
 
 async function refreshStatus(){
+  if(otaUploading) return;
   try{
     state = await api('/api/status');
     document.getElementById('hdrModeTag').textContent = (state.firmwareVersion ? state.firmwareVersion + ' · ' : '') + (state.motorDetected ? 'SERVO42C' : 'SIM');
+    document.getElementById('fwVerPill').textContent = state.firmwareVersion || 'v0.9.5';
 
     const dotM = document.getElementById('dotMotor');
     const txtM = document.getElementById('badgeMotor');
@@ -873,7 +1099,7 @@ async function refreshStatus(){
       txtM.textContent = 'Auto-Hold (Bestromt)';
     } else {
       dotM.className = 'dot cyan';
-      txtM.textContent = state.holdTorque ? 'Standby (Kalt)' : 'Freilauf';
+      txtM.textContent = state.holdTorque ? 'Leerlauf (Kalt)' : 'Freilauf';
     }
 
     document.getElementById('dotGm').className = 'dot ' + (state.gmConnected ? 'ok' : 'err');
@@ -896,13 +1122,16 @@ async function refreshStatus(){
     document.getElementById('calState').textContent = state.calibrated ? 'Ja (NVS)' : 'Nein';
     document.getElementById('chkHold').checked = !!state.holdTorque;
     document.getElementById('chkSyncToGm').checked = !!state.syncToGm;
+    document.getElementById('chkInvertDir').checked = state.invertDir !== undefined ? !!state.invertDir : true;
     renderDisplayMode(state.displayMode || 0);
 
     const ae = document.activeElement ? document.activeElement.id : '';
     const pitch = Number(state.threadPitchMm) || 0.75;
     const maxS = Number(state.maxSetting) || 90;
+    const uRev = Number(state.unitsPerRev) || 120;
     if(maxS !== lastMaxScale) updateScaleControls(maxS);
     document.getElementById('chartPitchInfo').textContent = pitch.toFixed(2);
+    document.getElementById('chartUnitsPerRev').textContent = String(Math.round(uRev));
     if(ae !== 'pitchMm') document.getElementById('pitchMm').value = pitch.toFixed(2);
     if(ae !== 'maxScale') document.getElementById('maxScale').value = String(Math.round(maxS));
     const mSp = Number(state.motorSpeed) || 10;
@@ -912,6 +1141,12 @@ async function refreshStatus(){
     }
     const bl = Number(state.backlashUnits ?? 0.8);
     if(ae !== 'backlashUnits') document.getElementById('backlashUnits').value = bl.toFixed(1);
+    const rT = Number(state.ringTeeth) || 110;
+    const pT = Number(state.pulleyTeeth) || 20;
+    if(ae !== 'mechRingTeeth') document.getElementById('mechRingTeeth').value = String(Math.round(rT));
+    if(ae !== 'mechPulleyTeeth') document.getElementById('mechPulleyTeeth').value = String(Math.round(pT));
+    if(ae !== 'mechUnitsPerRev') document.getElementById('mechUnitsPerRev').value = String(Math.round(uRev));
+    updateMechRatioPreview();
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
 
     document.getElementById('diagIp').textContent = state.ip || '-';
@@ -952,8 +1187,8 @@ async function refreshAll(forceProfiles){
 try{ switchTab(sessionStorage.getItem('cf64v_tab') || 'mill'); }catch(e){}
 refreshAll(true);
 function isModalOpen(){ return document.getElementById('modalBg').classList.contains('open'); }
-setInterval(()=>{ if(!document.hidden && !isModalOpen()) refreshStatus(); }, 1500);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !isModalOpen()) refreshStatus(); });
+setInterval(()=>{ if(!document.hidden && !isModalOpen() && !otaUploading) refreshStatus(); }, 1500);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && !isModalOpen() && !otaUploading) refreshStatus(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && isModalOpen()) closeModal(); });
 </script>
 </body>

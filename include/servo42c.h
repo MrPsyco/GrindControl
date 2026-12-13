@@ -31,6 +31,11 @@ uint8_t getMotorSpeed();
 void setMotorSpeed(uint8_t speed, bool persist = true);
 float getBacklashUnits();
 void setBacklashUnits(float units, bool persist = true);
+float getRingTeeth();
+float getPulleyTeeth();
+float getDialUnitsPerRev();
+bool isMotorDirInverted();
+bool setMechanics(float ringTeeth, float pulleyTeeth, float dialUnitsPerRev, bool invertDir, bool persist = true);
 
 void setExternalPositionCallback(ExternalPositionCallback cb);
 void setHoldTorque(bool enable);

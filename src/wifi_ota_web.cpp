@@ -10,6 +10,7 @@
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <ArduinoOTA.h>
+#include <Update.h>
 #include <WebServer.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
@@ -32,9 +33,27 @@ bool gOtaStarted = false;
 bool gWebStarted = false;
 bool gOtaBusy = false;
 uint8_t gOtaPct = 0;
+String gHttpOtaErr;
+bool gHttpOtaStarted = false;
+size_t gHttpOtaBytes = 0;
 
 bool parseBoolArg(const String &val) {
   return val == "1" || val == "true" || val == "on";
+}
+
+bool parseStrictFloatArg(const String &raw, float &out) {
+  String s = raw;
+  s.trim();
+  if (s.isEmpty()) {
+    return false;
+  }
+  char *endPtr = nullptr;
+  const float val = strtof(s.c_str(), &endPtr);
+  if (endPtr == s.c_str() || *endPtr != '\0' || !isfinite(val)) {
+    return false;
+  }
+  out = val;
+  return true;
 }
 
 void startFallbackAp() {
@@ -153,6 +172,10 @@ void startWebServer() {
     doc["maxSetting"] = Servo42C::getMaxSetting();
     doc["motorSpeed"] = Servo42C::getMotorSpeed();
     doc["backlashUnits"] = Servo42C::getBacklashUnits();
+    doc["ringTeeth"] = Servo42C::getRingTeeth();
+    doc["pulleyTeeth"] = Servo42C::getPulleyTeeth();
+    doc["unitsPerRev"] = Servo42C::getDialUnitsPerRev();
+    doc["invertDir"] = Servo42C::isMotorDirInverted();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
 
@@ -395,6 +418,149 @@ void startWebServer() {
     serializeJson(doc, out);
     gServer.send(200, "application/json", out);
   });
+
+  gServer.on("/api/cal/mechanics", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    float ringT = Servo42C::getRingTeeth();
+    float pulleyT = Servo42C::getPulleyTeeth();
+    float unitsRev = Servo42C::getDialUnitsPerRev();
+    if (gServer.hasArg("ringTeeth") && !parseStrictFloatArg(gServer.arg("ringTeeth"), ringT)) {
+      gServer.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid_ringTeeth\"}");
+      return;
+    }
+    if (gServer.hasArg("pulleyTeeth") && !parseStrictFloatArg(gServer.arg("pulleyTeeth"), pulleyT)) {
+      gServer.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid_pulleyTeeth\"}");
+      return;
+    }
+    if (gServer.hasArg("unitsPerRev") && !parseStrictFloatArg(gServer.arg("unitsPerRev"), unitsRev)) {
+      gServer.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid_unitsPerRev\"}");
+      return;
+    }
+    const bool invDir = gServer.hasArg("invertDir") ? parseBoolArg(gServer.arg("invertDir")) : Servo42C::isMotorDirInverted();
+    if (!Servo42C::setMechanics(ringT, pulleyT, unitsRev, invDir, true)) {
+      gServer.send(409, "application/json", "{\"ok\":false,\"error\":\"motor_moving_or_invalid\"}");
+      return;
+    }
+    UiCf64v::applyScaleLimit();
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["ringTeeth"] = Servo42C::getRingTeeth();
+    doc["pulleyTeeth"] = Servo42C::getPulleyTeeth();
+    doc["beltRatio"] = Servo42C::getRingTeeth() / Servo42C::getPulleyTeeth();
+    doc["unitsPerRev"] = Servo42C::getDialUnitsPerRev();
+    doc["invertDir"] = Servo42C::isMotorDirInverted();
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on(
+      "/api/ota/upload",
+      HTTP_POST,
+      []() {
+        const bool ok = gHttpOtaErr.isEmpty() && gHttpOtaStarted && !Update.hasError();
+        const String err = gHttpOtaErr.isEmpty() ? String("update_failed") : gHttpOtaErr;
+        const bool shouldRestart = ok || (gOtaBusy && gHttpOtaErr != "ota_busy");
+        const int code = ok ? 200 : (err == "motor_moving" || err == "ota_busy" ? 409 : 400);
+        JsonDocument doc;
+        doc["ok"] = ok;
+        if (ok) {
+          doc["bytes"] = static_cast<unsigned long>(gHttpOtaBytes);
+          doc["rebooting"] = true;
+        } else {
+          doc["error"] = err;
+        }
+        String out;
+        serializeJson(doc, out);
+        gServer.sendHeader("Connection", "close");
+        gServer.send(code, "application/json", out);
+        delay(100);
+        gServer.client().stop();
+        gHttpOtaErr = "";
+        gHttpOtaStarted = false;
+        gHttpOtaBytes = 0;
+        if (shouldRestart) {
+          gOtaBusy = false;
+          delay(300);
+          ESP.restart();
+        }
+      },
+      []() {
+        HTTPUpload &upload = gServer.upload();
+        if (upload.status == UPLOAD_FILE_START) {
+          gHttpOtaErr = "";
+          gHttpOtaStarted = false;
+          gHttpOtaBytes = 0;
+          if (gOtaBusy) {
+            gHttpOtaErr = "ota_busy";
+            return;
+          }
+          String fname = upload.filename;
+          fname.toLowerCase();
+          if (Servo42C::isMoving()) {
+            gHttpOtaErr = "motor_moving";
+            return;
+          }
+          if (!fname.endsWith(".bin")) {
+            gHttpOtaErr = "invalid_filename";
+            return;
+          }
+          gOtaBusy = true;
+          gOtaPct = 0;
+          Serial.printf("[HTTP-OTA] Start: %s\n", upload.filename.c_str());
+          Serial.flush();
+          BoardCrowPanel::stopForOta();
+          Servo42C::savePositionNow();
+          if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+            gHttpOtaErr = Update.errorString();
+          } else {
+            gHttpOtaStarted = true;
+          }
+        } else if (upload.status == UPLOAD_FILE_WRITE) {
+          if (!gHttpOtaStarted || !gHttpOtaErr.isEmpty()) {
+            return;
+          }
+          if (gHttpOtaBytes == 0 && upload.currentSize > 0 && upload.buf[0] != 0xE9) {
+            gHttpOtaErr = "invalid_esp_image";
+            Update.abort();
+            gHttpOtaStarted = false;
+            return;
+          }
+          const size_t written = Update.write(upload.buf, upload.currentSize);
+          if (written != upload.currentSize) {
+            gHttpOtaErr = Update.errorString();
+            Update.abort();
+            gHttpOtaStarted = false;
+            return;
+          }
+          gHttpOtaBytes += written;
+        } else if (upload.status == UPLOAD_FILE_END) {
+          if (gHttpOtaStarted && gHttpOtaErr.isEmpty()) {
+            if (gHttpOtaBytes < 100000U) {
+              gHttpOtaErr = "too_small";
+              Update.abort();
+              gHttpOtaStarted = false;
+            } else if (!Update.end(true)) {
+              gHttpOtaErr = Update.errorString();
+              gHttpOtaStarted = false;
+            } else {
+              gOtaPct = 100;
+              Serial.printf("[HTTP-OTA] Done (%lu bytes)\n", static_cast<unsigned long>(gHttpOtaBytes));
+            }
+          }
+        } else if (upload.status == UPLOAD_FILE_ABORTED) {
+          if (gHttpOtaStarted) {
+            Update.abort();
+            gHttpOtaStarted = false;
+          }
+          gHttpOtaErr = "aborted";
+          if (gOtaBusy) {
+            gOtaBusy = false;
+            delay(200);
+            ESP.restart();
+          }
+        }
+      });
 
   gServer.on("/api/ui/screen", HTTP_GET, []() {
     String name = gServer.arg("name");

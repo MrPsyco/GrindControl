@@ -1,17 +1,25 @@
 #include "servo42c.h"
 #include "board_crowpanel21.h"
 #include "config.h"
+#include "grinder_math.h"
 
 #include <Preferences.h>
 #include <math.h>
 
 namespace {
-constexpr double DIR_SIGN = GrinderMechanics::INVERT_MOTOR_DIR ? -1.0 : 1.0;
-constexpr double COUNTS_PER_DIAL_UNIT =
-    DIR_SIGN * (65536.0 * GrinderMechanics::BELT_RATIO) / GrinderMechanics::DIAL_UNITS_PER_REV;
-
 HardwareSerial gServoSerial(1);
 Preferences gCalPrefs;
+
+float gRingTeeth = GrinderMechanics::DEFAULT_RING_TEETH;
+float gPulleyTeeth = GrinderMechanics::DEFAULT_PULLEY_TEETH;
+float gDialUnitsPerRev = GrinderMechanics::DEFAULT_DIAL_UNITS_PER_REV;
+bool gInvertMotorDir = GrinderMechanics::DEFAULT_INVERT_MOTOR_DIR;
+
+double currentCountsPerDialUnit() {
+  const GrinderMath::MechanicsParams p{
+      gRingTeeth, gPulleyTeeth, gDialUnitsPerRev, gInvertMotorDir, GrinderMechanics::MICROSTEPS_PER_REV};
+  return GrinderMath::countsPerDialUnit(p);
+}
 
 MotorLinkState gLinkState = MotorLinkState::SIMULATED;
 bool gHardwareDetected = false;
@@ -134,49 +142,31 @@ bool refreshEncoderNow() {
 }
 
 void recoverPositionFromHardware() {
-  const bool servoHasCarry = (gLastTotalCounts < 0 || gLastTotalCounts >= 65536LL);
-  const bool savedHadCarry = (gSavedLastCnt < 0 || gSavedLastCnt >= 65536LL);
-  const bool carryResetSuspected = savedHadCarry && !servoHasCarry;
-  const bool singleTurnJumpSuspected =
-      !savedHadCarry && !servoHasCarry && (llabs(gLastTotalCounts - gSavedLastCnt) >= 16384LL);
-  const bool canUseMultiTurn =
-      gSavedHasZeroCnt && !carryResetSuspected && !singleTurnJumpSuspected &&
-      (llabs(gLastTotalCounts - gSavedLastCnt) < 500000LL);
-
-  if (canUseMultiTurn) {
-    gZeroOffsetCounts = gSavedZeroCnt;
-    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
-    gCurrentSetting = constrain(
-        roundf(static_cast<float>(rawDial) * 10.0f) / 10.0f,
-        GrinderMechanics::MIN_SETTING,
-        gMaxSetting);
-    Serial.printf("[SERVO] Recovered multi-turn pos: dial=%.1f (cnt=%lld, zero=%lld)\n",
-                  gCurrentSetting,
-                  static_cast<long long>(gLastTotalCounts),
-                  static_cast<long long>(gZeroOffsetCounts));
-  } else {
-    float recovered = constrain(gSavedDial, GrinderMechanics::MIN_SETTING, gMaxSetting);
-    if (gSavedEncValid) {
-      int32_t diff = static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gSavedEncAng);
-      if (diff > 32767) diff -= 65536;
-      if (diff < -32768) diff += 65536;
-      if (abs(diff) < 16384) {
-        const float deltaUnits = static_cast<float>(static_cast<double>(diff) / COUNTS_PER_DIAL_UNIT);
-        recovered = constrain(
-            roundf((recovered + deltaUnits) * 10.0f) / 10.0f,
-            GrinderMechanics::MIN_SETTING,
-            gMaxSetting);
-      }
-    }
-    gCurrentSetting = recovered;
-    gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * COUNTS_PER_DIAL_UNIT);
+  const double countsPerUnit = currentCountsPerDialUnit();
+  const GrinderMath::RecoveryInput in{
+      gSavedDial,
+      gSavedEncAng,
+      gSavedZeroCnt,
+      gSavedLastCnt,
+      gSavedEncValid,
+      gSavedHasZeroCnt,
+      gLastEncValue,
+      gLastTotalCounts,
+      countsPerUnit,
+      GrinderMechanics::MIN_SETTING,
+      gMaxSetting};
+  const GrinderMath::RecoveryOutput rec = GrinderMath::recoverPosition(in);
+  gCurrentSetting = rec.dial;
+  gZeroOffsetCounts = rec.zeroOffsetCounts;
+  if (rec.needsPersist) {
     gDirtyPos = true;
     gLastMotionChangeMs = millis();
-    Serial.printf("[SERVO] Recovered power-cycle pos: dial=%.1f (cnt=%lld, new zero=%lld)\n",
-                  gCurrentSetting,
-                  static_cast<long long>(gLastTotalCounts),
-                  static_cast<long long>(gZeroOffsetCounts));
   }
+  Serial.printf("[SERVO] Recovered %s pos: dial=%.1f (cnt=%lld, zero=%lld)\n",
+                rec.usedMultiTurn ? "multi-turn" : "power-cycle",
+                gCurrentSetting,
+                static_cast<long long>(gLastTotalCounts),
+                static_cast<long long>(gZeroOffsetCounts));
   gTargetSetting = gCurrentSetting;
   gStageTarget = gCurrentSetting;
 }
@@ -210,10 +200,10 @@ bool dispatchStageMove(float stageTarget) {
     return gMoving;
   }
   refreshEncoderNow();
-  const int64_t targetCounts = gZeroOffsetCounts + llround(static_cast<double>(stageTarget) * COUNTS_PER_DIAL_UNIT);
+  const double countsPerUnit = currentCountsPerDialUnit();
+  const int64_t targetCounts = GrinderMath::dialToTargetCounts(gZeroOffsetCounts, stageTarget, countsPerUnit);
   const int64_t deltaCounts = targetCounts - gLastTotalCounts;
-  const int32_t hwPulses = static_cast<int32_t>(
-      llround(static_cast<double>(deltaCounts) * (static_cast<double>(GrinderMechanics::MICROSTEPS_PER_REV) / 65536.0)));
+  const int32_t hwPulses = GrinderMath::deltaCountsToPulses(deltaCounts, GrinderMechanics::MICROSTEPS_PER_REV);
   if (abs(hwPulses) < 2) {
     return false;
   }
@@ -222,7 +212,7 @@ bool dispatchStageMove(float stageTarget) {
   gMoveStartMs = now;
   gLastProgressCounts = gLastTotalCounts;
   gLastProgressMs = now;
-  const float travelUnits = fabsf(static_cast<float>(static_cast<double>(deltaCounts) / COUNTS_PER_DIAL_UNIT));
+  const float travelUnits = fabsf(static_cast<float>(static_cast<double>(deltaCounts) / countsPerUnit));
   const unsigned long estMs = static_cast<unsigned long>((travelUnits * 1500.0f) / static_cast<float>(gMotorSpeed));
   gMoveTimeoutMs = constrain(6000UL + estMs, 10000UL, 60000UL);
   gMotorActiveUntilMs = now + MOTOR_HOLD_TIMEOUT_MS;
@@ -246,19 +236,15 @@ void startPlannedMove(float targetSetting) {
   float currentMeasured = gCurrentSetting;
   if (gHardwareDetected) {
     refreshEncoderNow();
-    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
-    currentMeasured = constrain(static_cast<float>(rawDial),
-                                GrinderMechanics::MIN_SETTING,
-                                gMaxSetting);
+    currentMeasured = GrinderMath::countsToDial(
+        gLastTotalCounts, gZeroOffsetCounts, currentCountsPerDialUnit(), GrinderMechanics::MIN_SETTING, gMaxSetting);
   }
 
-  const float overshootTarget = min(gMaxSetting, roundf((clamped + gBacklashUnits) * 10.0f) / 10.0f);
-  const bool needOvershoot = (gBacklashUnits >= 0.05f) &&
-                             (clamped > currentMeasured + 0.04f) &&
-                             (overshootTarget > clamped + 0.05f);
-  if (needOvershoot) {
+  const GrinderMath::BacklashPlan bp =
+      GrinderMath::planBacklashMove(currentMeasured, clamped, gBacklashUnits, gMaxSetting);
+  if (bp.needOvershoot) {
     gBacklashStage = BacklashStage::OVERSHOOT;
-    if (!dispatchStageMove(overshootTarget)) {
+    if (!dispatchStageMove(bp.overshootTarget)) {
       gBacklashStage = BacklashStage::SETTLE;
       gBacklashSettleUntilMs = now + 150UL;
       gMoving = true;
@@ -293,10 +279,23 @@ void begin() {
         gCalPrefs.getUChar("speed", GrinderMechanics::DEFAULT_MOTOR_SPEED),
         GrinderMechanics::MIN_MOTOR_SPEED,
         GrinderMechanics::MAX_MOTOR_SPEED);
-    gBacklashUnits = roundf(constrain(
+    gBacklashUnits = GrinderMath::roundTenth(GrinderMath::clampFloat(
         gCalPrefs.getFloat("backlash", GrinderMechanics::DEFAULT_BACKLASH_UNITS),
         GrinderMechanics::MIN_BACKLASH_UNITS,
-        GrinderMechanics::MAX_BACKLASH_UNITS) * 10.0f) / 10.0f;
+        GrinderMechanics::MAX_BACKLASH_UNITS));
+    gRingTeeth = GrinderMath::clampFloat(
+        gCalPrefs.getFloat("ring_t", GrinderMechanics::DEFAULT_RING_TEETH),
+        GrinderMechanics::MIN_RING_TEETH,
+        GrinderMechanics::MAX_RING_TEETH);
+    gPulleyTeeth = GrinderMath::clampFloat(
+        gCalPrefs.getFloat("pulley_t", GrinderMechanics::DEFAULT_PULLEY_TEETH),
+        GrinderMechanics::MIN_PULLEY_TEETH,
+        GrinderMechanics::MAX_PULLEY_TEETH);
+    gDialUnitsPerRev = GrinderMath::clampFloat(
+        gCalPrefs.getFloat("u_rev", GrinderMechanics::DEFAULT_DIAL_UNITS_PER_REV),
+        GrinderMechanics::MIN_DIAL_UNITS_PER_REV,
+        GrinderMechanics::MAX_DIAL_UNITS_PER_REV);
+    gInvertMotorDir = gCalPrefs.getBool("inv_dir", GrinderMechanics::DEFAULT_INVERT_MOTOR_DIR);
     gCalPrefs.end();
   }
 
@@ -358,10 +357,8 @@ void update() {
     if (now - gLastEncPollMs >= pollInterval) {
       gLastEncPollMs = now;
       if (refreshEncoderNow()) {
-        const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
-        const float measured = constrain(static_cast<float>(rawDial),
-                                         GrinderMechanics::MIN_SETTING,
-                                         gMaxSetting);
+        const float measured = GrinderMath::countsToDial(
+            gLastTotalCounts, gZeroOffsetCounts, currentCountsPerDialUnit(), GrinderMechanics::MIN_SETTING, gMaxSetting);
         if (!gMoving) {
           if (fabsf(measured - gCurrentSetting) >= 0.09f) {
             gCurrentSetting = roundf(measured * 10.0f) / 10.0f;
@@ -556,7 +553,7 @@ void setZeroHome(float currentCalibrationSetting) {
     delay(10);
     refreshEncoderNow();
   }
-  gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(clamped) * COUNTS_PER_DIAL_UNIT);
+  gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(clamped) * currentCountsPerDialUnit());
   savePositionNow();
   Serial.printf("[SERVO] Home zero calibrated at dial=%.1f (NVS saved)\n", clamped);
 }
@@ -618,9 +615,9 @@ int64_t getRawEncoderCounts() {
 
 void savePositionNow() {
   if (gHardwareDetected && !gMoving && refreshEncoderNow()) {
-    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / COUNTS_PER_DIAL_UNIT;
-    gCurrentSetting = constrain(
-        roundf(static_cast<float>(rawDial) * 10.0f) / 10.0f,
+    const double rawDial = static_cast<double>(gLastTotalCounts - gZeroOffsetCounts) / currentCountsPerDialUnit();
+    gCurrentSetting = GrinderMath::clampFloat(
+        GrinderMath::roundTenth(static_cast<float>(rawDial)),
         GrinderMechanics::MIN_SETTING,
         gMaxSetting);
   }
@@ -718,6 +715,63 @@ void setBacklashUnits(float units, bool persist) {
     gCalPrefs.end();
     BoardCrowPanel::endFlashWrite();
   }
+}
+
+float getRingTeeth() {
+  return gRingTeeth;
+}
+
+float getPulleyTeeth() {
+  return gPulleyTeeth;
+}
+
+float getDialUnitsPerRev() {
+  return gDialUnitsPerRev;
+}
+
+bool isMotorDirInverted() {
+  return gInvertMotorDir;
+}
+
+bool setMechanics(float ringTeeth, float pulleyTeeth, float dialUnitsPerRev, bool invertDir, bool persist) {
+  if (gMoving || !isfinite(ringTeeth) || !isfinite(pulleyTeeth) || !isfinite(dialUnitsPerRev)) {
+    return false;
+  }
+  gRingTeeth = GrinderMath::clampFloat(
+      ringTeeth, GrinderMechanics::MIN_RING_TEETH, GrinderMechanics::MAX_RING_TEETH);
+  gPulleyTeeth = GrinderMath::clampFloat(
+      pulleyTeeth, GrinderMechanics::MIN_PULLEY_TEETH, GrinderMechanics::MAX_PULLEY_TEETH);
+  gDialUnitsPerRev = GrinderMath::clampFloat(
+      dialUnitsPerRev, GrinderMechanics::MIN_DIAL_UNITS_PER_REV, GrinderMechanics::MAX_DIAL_UNITS_PER_REV);
+  gInvertMotorDir = invertDir;
+
+  if (gHardwareDetected) {
+    refreshEncoderNow();
+  }
+  gZeroOffsetCounts = gLastTotalCounts - llround(static_cast<double>(gCurrentSetting) * currentCountsPerDialUnit());
+
+  if (persist) {
+    BoardCrowPanel::beginFlashWrite();
+    gCalPrefs.begin("cf64v-cal", false);
+    gCalPrefs.putFloat("ring_t", gRingTeeth);
+    gCalPrefs.putFloat("pulley_t", gPulleyTeeth);
+    gCalPrefs.putFloat("u_rev", gDialUnitsPerRev);
+    gCalPrefs.putBool("inv_dir", gInvertMotorDir);
+    if (!gHardwareDetected) {
+      gCalPrefs.putBool("zero_ok", false);
+      gCalPrefs.putBool("enc_ok", false);
+    }
+    gCalPrefs.end();
+    BoardCrowPanel::endFlashWrite();
+    if (gHardwareDetected) {
+      savePositionNow();
+    } else {
+      gSavedZeroCnt = gZeroOffsetCounts;
+      gSavedHasZeroCnt = false;
+      gSavedEncValid = false;
+    }
+  }
+  return true;
 }
 
 } // namespace Servo42C

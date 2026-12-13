@@ -1,7 +1,9 @@
 #pragma once
 
+#include <stdint.h>
+
 namespace FirmwareInfo {
-static constexpr const char *VERSION = "v0.9.0";
+static constexpr const char *VERSION = "v0.9.5";
 } // namespace FirmwareInfo
 
 // Hardware pins - Elecrow CrowPanel 2.1" HMI ESP32-S3 Rotary Display (480x480)
@@ -70,11 +72,22 @@ static constexpr float FAST_STEP = 2.5f;
 static constexpr float COARSE_STEP = 1.0f;
 static constexpr float FINE_STEP = 0.1f;
 
-// Mechanical ratio from CF64V V3 CAD: 110T ring gear driven by 20T GT2 pulley
-static constexpr float BELT_RATIO = 110.0f / 20.0f; // 5.5 motor turns per 1 full dial revolution
+// Mechanical defaults for CF64V V3 CAD (configurable in Web-UI/NVS for universal grinders)
+static constexpr float DEFAULT_RING_TEETH = 110.0f;
+static constexpr float MIN_RING_TEETH = 20.0f;
+static constexpr float MAX_RING_TEETH = 300.0f;
+static constexpr float DEFAULT_PULLEY_TEETH = 20.0f;
+static constexpr float MIN_PULLEY_TEETH = 10.0f;
+static constexpr float MAX_PULLEY_TEETH = 80.0f;
+static constexpr float DEFAULT_DIAL_UNITS_PER_REV = 120.0f; // CF64V: 0..90 = 270 deg -> 360 deg = 120 units
+static constexpr float MIN_DIAL_UNITS_PER_REV = 10.0f;
+static constexpr float MAX_DIAL_UNITS_PER_REV = 360.0f;
+static constexpr bool DEFAULT_INVERT_MOTOR_DIR = true;      // CF64V dial: CCW = coarser (+), CW = finer (-)
+
+static constexpr float BELT_RATIO = DEFAULT_RING_TEETH / DEFAULT_PULLEY_TEETH; // 5.5 motor turns per 1 full dial revolution
 static constexpr int32_t MICROSTEPS_PER_REV = 3200; // 200 * 16 microsteps
-static constexpr float DIAL_UNITS_PER_REV = 120.0f; // 0..90 scale = 270 deg -> 360 deg = 120 units
-static constexpr bool INVERT_MOTOR_DIR = true;      // CF64V dial: CCW = coarser (+), CW = finer (-)
+static constexpr float DIAL_UNITS_PER_REV = DEFAULT_DIAL_UNITS_PER_REV;
+static constexpr bool INVERT_MOTOR_DIR = DEFAULT_INVERT_MOTOR_DIR;
 static constexpr float STEPS_PER_UNIT = (BELT_RATIO * MICROSTEPS_PER_REV) / DIAL_UNITS_PER_REV;
 // Default mechanical thread pitch (mm per 90-unit revolution, configurable via Web-UI/NVS)
 static constexpr float DEFAULT_THREAD_PITCH_MM = 0.75f;
@@ -88,8 +101,8 @@ static constexpr float PARTICLE_MAX_UM = 870.0f;
 } // namespace GrinderMechanics
 
 namespace NetworkDefaults {
-static constexpr const char *MDNS_HOSTNAME = "cf64v";
-static constexpr const char *SETUP_AP_SSID = "CF64V-Setup";
+static constexpr const char *MDNS_HOSTNAME = "grindcontrol";
+static constexpr const char *SETUP_AP_SSID = "GrindControl-Setup";
 static constexpr const char *DEFAULT_GAGGIMATE_HOST = "192.168.1.126";
 static constexpr uint16_t DEFAULT_GAGGIMATE_PORT = 80;
 } // namespace NetworkDefaults

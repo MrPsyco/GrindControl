@@ -32,6 +32,18 @@ String sanitizeText(const String &raw, size_t maxLen) {
   return s;
 }
 
+String sanitizeId(const String &raw) {
+  String out;
+  for (size_t i = 0; i < raw.length() && out.length() < 16; ++i) {
+    const char c = raw.charAt(i);
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+        (c >= '0' && c <= '9') || c == '_' || c == '-') {
+      out += c;
+    }
+  }
+  return out;
+}
+
 void saveToNvs() {
   JsonDocument doc;
   JsonArray arr = doc.to<JsonArray>();
@@ -221,9 +233,10 @@ bool addOrUpdate(const String &id, const String &name, float grind, const String
   String cleanNote = sanitizeText(note, MAX_NOTE_LEN);
   String cleanGm = sanitizeText(gmProfileId, 24);
 
-  if (id.length() > 0) {
+  String cleanId = sanitizeId(id);
+  if (cleanId.length() > 0) {
     for (auto &p : gProfiles) {
-      if (p.id == id) {
+      if (p.id == cleanId) {
         p.name = cleanName;
         p.grind = cleanGrind;
         p.note = cleanNote;
@@ -241,7 +254,7 @@ bool addOrUpdate(const String &id, const String &name, float grind, const String
     return false;
   }
 
-  String newId = id.length() > 0 ? id : generateUniqueId();
+  String newId = cleanId.length() > 0 ? cleanId : generateUniqueId();
   if (idExists(newId)) {
     newId = generateUniqueId();
   }
