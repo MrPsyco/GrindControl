@@ -270,17 +270,39 @@
 
     <section class="card">
       <details id="detOta">
-        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.5</span><span>&#9662;</span></span></summary>
+        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.6</span><span>&#9662;</span></span></summary>
         <div style="display:grid;gap:10px;margin-top:12px">
+          <div class="ota-grid">
+            <div class="field" style="margin-bottom:0">
+              <label for="otaChannel">Update-Kanal</label>
+              <select id="otaChannel" onchange="saveOtaConfig()">
+                <option value="stable">Stable (Empfohlen)</option>
+                <option value="nightly">Nightly (Entwicklung)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="otaRepo">GitHub-Repository (<code>owner/repo</code>)</label>
+              <div class="inline-row" style="flex-wrap:nowrap">
+                <input type="text" id="otaRepo" placeholder="MrPsyco/GrindControl">
+                <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()">Speichern</button>
+              </div>
+            </div>
+          </div>
+          <div class="inline-row">
+            <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()">Nach Update suchen</button>
+            <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled>Update installieren</button>
+          </div>
+          <div class="hint" id="otaGithubInfo">Kanal wählen und nach Updates suchen.</div>
+          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
+          <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.</span>
+          <div class="ota-divider">Manueller Fallback (lokale Datei)</div>
           <div class="field" style="margin-bottom:0">
             <label for="otaFile">Firmware-Datei (<code>firmware.bin</code>)</label>
             <input type="file" id="otaFile" accept=".bin">
           </div>
           <div class="inline-row">
-            <button id="btnOtaUpload" onclick="uploadFirmware()">Firmware installieren</button>
-            <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vorher im NVS gesichert.</span>
+            <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()">Lokale .bin installieren</button>
           </div>
-          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
         </div>
       </details>
     </section>

@@ -95,6 +95,10 @@ details summary::-webkit-details-marker{display:none}
 .diag-box b{font-size:.88rem}
 .prog-wrap{width:100%;height:10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);overflow:hidden;display:none}
 .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .15s}
+.ota-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+@media(max-width:560px){.ota-grid{grid-template-columns:1fr}}
+.ota-divider{border-top:1px solid var(--border);padding-top:10px;margin-top:4px;font-size:.78rem;color:var(--muted);font-weight:700}
+.pill.upd{border-color:var(--green);color:var(--green)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-bg.open{display:flex}
 .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}

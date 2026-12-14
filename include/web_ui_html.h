@@ -106,6 +106,10 @@ details summary::-webkit-details-marker{display:none}
 .diag-box b{font-size:.88rem}
 .prog-wrap{width:100%;height:10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);overflow:hidden;display:none}
 .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .15s}
+.ota-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+@media(max-width:560px){.ota-grid{grid-template-columns:1fr}}
+.ota-divider{border-top:1px solid var(--border);padding-top:10px;margin-top:4px;font-size:.78rem;color:var(--muted);font-weight:700}
+.pill.upd{border-color:var(--green);color:var(--green)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-bg.open{display:flex}
 .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
@@ -377,17 +381,39 @@ details summary::-webkit-details-marker{display:none}
 
     <section class="card">
       <details id="detOta">
-        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.5</span><span>&#9662;</span></span></summary>
+        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.6</span><span>&#9662;</span></span></summary>
         <div style="display:grid;gap:10px;margin-top:12px">
+          <div class="ota-grid">
+            <div class="field" style="margin-bottom:0">
+              <label for="otaChannel">Update-Kanal</label>
+              <select id="otaChannel" onchange="saveOtaConfig()">
+                <option value="stable">Stable (Empfohlen)</option>
+                <option value="nightly">Nightly (Entwicklung)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="otaRepo">GitHub-Repository (<code>owner/repo</code>)</label>
+              <div class="inline-row" style="flex-wrap:nowrap">
+                <input type="text" id="otaRepo" placeholder="MrPsyco/GrindControl">
+                <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()">Speichern</button>
+              </div>
+            </div>
+          </div>
+          <div class="inline-row">
+            <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()">Nach Update suchen</button>
+            <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled>Update installieren</button>
+          </div>
+          <div class="hint" id="otaGithubInfo">Kanal wählen und nach Updates suchen.</div>
+          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
+          <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.</span>
+          <div class="ota-divider">Manueller Fallback (lokale Datei)</div>
           <div class="field" style="margin-bottom:0">
             <label for="otaFile">Firmware-Datei (<code>firmware.bin</code>)</label>
             <input type="file" id="otaFile" accept=".bin">
           </div>
           <div class="inline-row">
-            <button id="btnOtaUpload" onclick="uploadFirmware()">Firmware installieren</button>
-            <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vorher im NVS gesichert.</span>
+            <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()">Lokale .bin installieren</button>
           </div>
-          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
         </div>
       </details>
     </section>
@@ -466,11 +492,13 @@ let state = {
   dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90,
   motorSpeed:10, backlashUnits:0.8, ringTeeth:110, pulleyTeeth:20, unitsPerRev:120, invertDir:true,
   motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80,
-  gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.5'
+  gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.6',
+  otaChannel:'stable', otaRepo:'MrPsyco/GrindControl', otaUpdateAvailable:false, otaLatestVersion:''
 };
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
 let otaUploading = false;
+let otaPollTimer = null;
 let lastChartKey = '';
 let lastProfKey = '';
 let lastMaxScale = 90;
@@ -851,6 +879,231 @@ async function saveWifi(){
   }catch(e){ toast('Verbindungsfehler'); }
 }
 
+function formatOtaErr(code){
+  const map = {
+    no_release_found: 'Noch kein Release für diesen Kanal auf GitHub gefunden.',
+    sha256_mismatch: 'SHA-256-Prüfsumme stimmt nicht überein (Abbruch).',
+    motor_moving: 'Motor bewegt sich gerade – bitte kurz warten.',
+    wifi_offline: 'Keine aktive WLAN-Verbindung.',
+    url_untrusted: 'Download-URL aus Manifest nicht vertrauenswürdig.',
+    ota_busy: 'Es läuft bereits ein Update oder Check.',
+    tls_or_net_error: 'HTTPS-Verbindung zu GitHub fehlgeschlagen.',
+    invalid_repo: 'Ungültiges Repo-Format (erwartet owner/repo).',
+    invalid_channel: 'Ungültiger Update-Kanal.',
+    invalid_esp_image: 'Ungültiges ESP32-Firmware-Image.',
+    manifest_invalid_json: 'Release-Manifest (manifest.json) ungültig.',
+    manifest_invalid_sha256: 'SHA-256 im Manifest fehlt oder ist ungültig.',
+    manifest_invalid_size: 'Ungültige Dateigrösse im Manifest.',
+    download_failed: 'Firmware-Download von GitHub abgebrochen.',
+    size_mismatch: 'Heruntergeladene Dateigrösse weicht vom Manifest ab.'
+  };
+  return map[code] || ('Fehler: ' + (code || 'Unbekannt'));
+}
+
+function setOtaButtonsDisabled(dis){
+  ['btnOtaUpload','btnOtaCheck','btnSaveOtaRepo','otaChannel'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.disabled = dis;
+  });
+  const inst = document.getElementById('btnOtaGithubInstall');
+  if(inst) inst.disabled = dis || !inst.dataset.ver;
+}
+
+function startWaitOnlineLoop(stEl){
+  let tries = 0;
+  let checking = false;
+  const waitOnline = setInterval(async () => {
+    if(checking) return;
+    if(++tries > 45){
+      clearInterval(waitOnline);
+      otaUploading = false;
+      setOtaButtonsDisabled(false);
+      stEl.textContent = 'Neustart dauert länger – bitte Seite neu laden.';
+      return;
+    }
+    checking = true;
+    try{
+      const ac = new AbortController();
+      const tm = setTimeout(()=>ac.abort(), 1800);
+      const r = await fetch('/api/status', {signal: ac.signal});
+      clearTimeout(tm);
+      if(r.ok){
+        const s = await r.json();
+        if(s && s.firmwareVersion){
+          clearInterval(waitOnline);
+          location.reload();
+        }
+      }
+    }catch(e){}
+    finally{ checking = false; }
+  }, 2000);
+}
+
+async function saveOtaConfig(){
+  const channel = document.getElementById('otaChannel').value;
+  const repo = document.getElementById('otaRepo').value.trim();
+  const info = document.getElementById('otaGithubInfo');
+  const instBtn = document.getElementById('btnOtaGithubInstall');
+  try{
+    const res = await api('/api/ota/config', {channel, repo});
+    if(res.ok){
+      document.getElementById('otaChannel').value = res.channel;
+      document.getElementById('otaRepo').value = res.repo;
+      instBtn.disabled = true;
+      instBtn.dataset.ver = '';
+      info.textContent = `Kanal "${res.channel}" (${res.repo}) gespeichert. Bereit zur Update-Suche.`;
+      toast('Update-Konfiguration gespeichert');
+      refreshStatus();
+    } else {
+      const msg = formatOtaErr(res.error);
+      info.textContent = msg;
+      toast(msg);
+    }
+  }catch(e){ toast('Verbindungsfehler'); }
+}
+
+async function checkGithubUpdate(){
+  const btn = document.getElementById('btnOtaCheck');
+  const instBtn = document.getElementById('btnOtaGithubInstall');
+  const info = document.getElementById('otaGithubInfo');
+  btn.disabled = true;
+  instBtn.disabled = true;
+  info.textContent = 'Suche auf GitHub nach Releases...';
+  try{
+    const res = await api('/api/ota/check', {});
+    if(res.ok){
+      startGithubOtaPoll();
+    } else {
+      btn.disabled = false;
+      const msg = formatOtaErr(res.error);
+      info.textContent = msg;
+      toast(msg);
+    }
+  }catch(e){
+    btn.disabled = false;
+    info.textContent = 'Verbindungsfehler bei Update-Suche';
+  }
+}
+
+async function installGithubUpdate(){
+  const ver = document.getElementById('btnOtaGithubInstall').dataset.ver || 'neu';
+  const ch = document.getElementById('otaChannel').value;
+  if(!confirm(`Firmware "${ver}" (${ch}) jetzt von GitHub laden und installieren? Das Gerät startet danach neu.`)) return;
+
+  const st = document.getElementById('otaStatus');
+  const prog = document.getElementById('otaProg');
+  const fill = document.getElementById('otaFill');
+  otaUploading = true;
+  setOtaButtonsDisabled(true);
+  prog.style.display = 'block';
+  fill.style.width = '0%';
+  st.textContent = 'Starte GitHub-Download...';
+  try{
+    const res = await api('/api/ota/github/install', {});
+    if(res.ok){
+      startGithubOtaPoll();
+    } else {
+      otaUploading = false;
+      setOtaButtonsDisabled(false);
+      const msg = formatOtaErr(res.error);
+      st.textContent = msg;
+      toast(msg);
+    }
+  }catch(e){
+    otaUploading = false;
+    setOtaButtonsDisabled(false);
+    st.textContent = 'Verbindungsfehler beim Starten des Updates';
+  }
+}
+
+function startGithubOtaPoll(){
+  if(otaPollTimer) clearInterval(otaPollTimer);
+  const pollOnce = async () => {
+    try{
+      const s = await api('/api/ota/status');
+      const info = document.getElementById('otaGithubInfo');
+      const stEl = document.getElementById('otaStatus');
+      const prog = document.getElementById('otaProg');
+      const fill = document.getElementById('otaFill');
+      const chkBtn = document.getElementById('btnOtaCheck');
+      const instBtn = document.getElementById('btnOtaGithubInstall');
+
+      if(s.checking){
+        info.textContent = `Prüfe ${s.repo} (${s.channel})...`;
+        return;
+      }
+      if(s.installing){
+        otaUploading = true;
+        setOtaButtonsDisabled(true);
+        prog.style.display = 'block';
+        fill.style.width = (s.progress || 0) + '%';
+        if(s.stage === 'verifying'){
+          stEl.textContent = 'Prüfe SHA-256 Signatur & Flash...';
+        } else if(s.stage === 'downloading'){
+          stEl.textContent = `Lade von GitHub... ${s.progress || 0}%`;
+        } else {
+          stEl.textContent = 'Bereite GitHub-Update vor...';
+        }
+        return;
+      }
+
+      clearInterval(otaPollTimer);
+      otaPollTimer = null;
+      chkBtn.disabled = false;
+
+      if(s.stage === 'rebooting'){
+        fill.style.width = '100%';
+        stEl.textContent = 'Update verifiziert & installiert. Gerät startet neu...';
+        toast('GitHub OTA OK, warte auf Neustart...');
+        startWaitOnlineLoop(stEl);
+        return;
+      }
+
+      if(otaUploading){
+        otaUploading = false;
+        setOtaButtonsDisabled(false);
+      }
+
+      if(s.error){
+        const msg = formatOtaErr(s.error);
+        info.textContent = msg;
+        stEl.textContent = msg;
+        instBtn.disabled = true;
+      instBtn.dataset.ver = '';
+        toast(msg);
+        return;
+      }
+
+      if(s.checked){
+        const kb = Math.round((Number(s.latestSize) || 0) / 1024);
+        const notes = s.latestNotes ? ` · ${s.latestNotes}` : '';
+        if(s.updateAvailable){
+          info.textContent = `Update verfügbar (${s.channel}): ${s.latestVersion} (${kb} KB)${notes}`;
+          instBtn.disabled = false;
+          instBtn.dataset.ver = s.latestVersion || '';
+          stEl.textContent = `Bereit zur Installation von ${s.latestVersion} (SHA-256 geprüft).`;
+        } else {
+          info.textContent = `Aktuell (${s.channel}): ${s.currentVersion} ist auf dem neuesten Stand (${s.latestVersion}).`;
+          instBtn.disabled = true;
+      instBtn.dataset.ver = '';
+          instBtn.dataset.ver = '';
+        }
+        refreshStatus();
+      }
+    }catch(e){
+      if(otaUploading){
+        clearInterval(otaPollTimer);
+        otaPollTimer = null;
+        const stEl = document.getElementById('otaStatus');
+        stEl.textContent = 'Gerät startet neu...';
+        startWaitOnlineLoop(stEl);
+      }
+    }
+  };
+  pollOnce();
+  otaPollTimer = setInterval(pollOnce, 800);
+}
+
 function uploadFirmware(){
   const inp = document.getElementById('otaFile');
   const file = inp.files && inp.files[0];
@@ -858,12 +1111,11 @@ function uploadFirmware(){
   if(!file.name.toLowerCase().endsWith('.bin')){ toast('Nur .bin-Dateien erlaubt'); return; }
   if(!confirm(`Firmware "${file.name}" jetzt installieren? Das Gerät startet danach neu.`)) return;
 
-  const btn = document.getElementById('btnOtaUpload');
   const st = document.getElementById('otaStatus');
   const prog = document.getElementById('otaProg');
   const fill = document.getElementById('otaFill');
   otaUploading = true;
-  btn.disabled = true;
+  setOtaButtonsDisabled(true);
   prog.style.display = 'block';
   fill.style.width = '0%';
   st.textContent = 'Übertrage Firmware... 0%';
@@ -875,7 +1127,7 @@ function uploadFirmware(){
   xhr.timeout = 120000;
   const resetFail = msg => {
     otaUploading = false;
-    btn.disabled = false;
+    setOtaButtonsDisabled(false);
     st.textContent = msg;
     toast('Firmware-Update fehlgeschlagen');
   };
@@ -893,33 +1145,7 @@ function uploadFirmware(){
       fill.style.width = '100%';
       st.textContent = 'Update installiert. Gerät startet neu...';
       toast('OTA OK, warte auf Neustart...');
-      let tries = 0;
-      let checking = false;
-      const waitOnline = setInterval(async () => {
-        if(checking) return;
-        if(++tries > 45){
-          clearInterval(waitOnline);
-          otaUploading = false;
-          btn.disabled = false;
-          st.textContent = 'Neustart dauert länger – bitte Seite neu laden.';
-          return;
-        }
-        checking = true;
-        try{
-          const ac = new AbortController();
-          const tm = setTimeout(()=>ac.abort(), 1800);
-          const r = await fetch('/api/status', {signal: ac.signal});
-          clearTimeout(tm);
-          if(r.ok){
-            const s = await r.json();
-            if(s && s.firmwareVersion){
-              clearInterval(waitOnline);
-              location.reload();
-            }
-          }
-        }catch(e){}
-        finally{ checking = false; }
-      }, 2000);
+      startWaitOnlineLoop(st);
     } else {
       resetFail('Fehler: ' + (res.error || ('HTTP ' + xhr.status)));
     }
@@ -1084,7 +1310,10 @@ async function refreshStatus(){
   try{
     state = await api('/api/status');
     document.getElementById('hdrModeTag').textContent = (state.firmwareVersion ? state.firmwareVersion + ' · ' : '') + (state.motorDetected ? 'SERVO42C' : 'SIM');
-    document.getElementById('fwVerPill').textContent = state.firmwareVersion || 'v0.9.5';
+    const fwPill = document.getElementById('fwVerPill');
+    const hasUpd = !!(state.otaUpdateAvailable && state.otaLatestVersion);
+    fwPill.textContent = hasUpd ? `${state.firmwareVersion || 'v0.9.6'} -> ${state.otaLatestVersion}` : (state.firmwareVersion || 'v0.9.6');
+    fwPill.classList.toggle('upd', hasUpd);
 
     const dotM = document.getElementById('dotMotor');
     const txtM = document.getElementById('badgeMotor');
@@ -1147,6 +1376,8 @@ async function refreshStatus(){
     if(ae !== 'mechPulleyTeeth') document.getElementById('mechPulleyTeeth').value = String(Math.round(pT));
     if(ae !== 'mechUnitsPerRev') document.getElementById('mechUnitsPerRev').value = String(Math.round(uRev));
     updateMechRatioPreview();
+    if(ae !== 'otaChannel' && state.otaChannel) document.getElementById('otaChannel').value = state.otaChannel;
+    if(ae !== 'otaRepo' && state.otaRepo) document.getElementById('otaRepo').value = state.otaRepo;
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
 
     document.getElementById('diagIp').textContent = state.ip || '-';

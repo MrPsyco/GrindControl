@@ -2,8 +2,14 @@
 
 #include <stdint.h>
 
+#ifndef GRINDCONTROL_FW_VERSION
+#define GRINDCONTROL_FW_VERSION "v0.9.6"
+#endif
+
 namespace FirmwareInfo {
-static constexpr const char *VERSION = "v0.9.5";
+static constexpr const char *VERSION = GRINDCONTROL_FW_VERSION;
+static constexpr const char *DEFAULT_GITHUB_REPO = "MrPsyco/GrindControl";
+static constexpr const char *DEFAULT_OTA_CHANNEL = "stable";
 } // namespace FirmwareInfo
 
 // Hardware pins - Elecrow CrowPanel 2.1" HMI ESP32-S3 Rotary Display (480x480)

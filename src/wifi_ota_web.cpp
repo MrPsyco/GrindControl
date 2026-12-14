@@ -2,6 +2,7 @@
 #include "board_crowpanel21.h"
 #include "config.h"
 #include "gaggimate_sync.h"
+#include "github_ota.h"
 #include "profile_store.h"
 #include "servo42c.h"
 #include "ui_cf64v.h"
@@ -96,7 +97,6 @@ void startOtaAndMdns() {
     }
   });
   ArduinoOTA.onEnd([]() {
-    gOtaBusy = false;
     gOtaPct = 100;
     Serial.println("\n[OTA] Done");
   });
@@ -178,6 +178,12 @@ void startWebServer() {
     doc["invertDir"] = Servo42C::isMotorDirInverted();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
+
+    const GithubOta::Status otaSt = GithubOta::getStatus();
+    doc["otaChannel"] = otaSt.channel;
+    doc["otaRepo"] = otaSt.repo;
+    doc["otaUpdateAvailable"] = otaSt.updateAvailable;
+    doc["otaLatestVersion"] = otaSt.latestVersion;
 
     String out;
     serializeJson(doc, out);
@@ -454,6 +460,97 @@ void startWebServer() {
     gServer.send(200, "application/json", out);
   });
 
+  gServer.on("/api/ota/status", HTTP_GET, []() {
+    const GithubOta::Status st = GithubOta::getStatus();
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["currentVersion"] = FirmwareInfo::VERSION;
+    doc["channel"] = st.channel;
+    doc["repo"] = st.repo;
+    doc["checking"] = st.checking;
+    doc["installing"] = st.installing;
+    doc["progress"] = st.progress;
+    doc["stage"] = st.stage;
+    doc["error"] = st.error;
+    doc["checked"] = st.checked;
+    doc["updateAvailable"] = st.updateAvailable;
+    doc["latestVersion"] = st.latestVersion;
+    doc["latestTag"] = st.latestTag;
+    doc["latestSha256"] = st.latestSha256;
+    doc["latestUrl"] = st.latestUrl;
+    doc["latestNotes"] = st.latestNotes;
+    doc["latestBuiltAt"] = st.latestBuiltAt;
+    doc["latestSize"] = static_cast<unsigned long>(st.latestSize);
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/ota/config", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    const String channel = gServer.hasArg("channel") ? gServer.arg("channel") : "";
+    const String repo = gServer.hasArg("repo") ? gServer.arg("repo") : "";
+    String err;
+    if (!GithubOta::setConfig(channel, repo, &err)) {
+      const int code = (err == "ota_busy") ? 409 : 400;
+      JsonDocument doc;
+      doc["ok"] = false;
+      doc["error"] = err;
+      String out;
+      serializeJson(doc, out);
+      gServer.send(code, "application/json", out);
+      return;
+    }
+    const GithubOta::Status st = GithubOta::getStatus();
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["channel"] = st.channel;
+    doc["repo"] = st.repo;
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/ota/check", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    if (gOtaBusy) {
+      gServer.send(409, "application/json", "{\"ok\":false,\"error\":\"ota_busy\"}");
+      return;
+    }
+    String err;
+    if (!GithubOta::startCheck(&err)) {
+      const int code = (err == "wifi_offline") ? 503 : 409;
+      JsonDocument doc;
+      doc["ok"] = false;
+      doc["error"] = err;
+      String out;
+      serializeJson(doc, out);
+      gServer.send(code, "application/json", out);
+      return;
+    }
+    gServer.send(202, "application/json", "{\"ok\":true,\"checking\":true}");
+  });
+
+  gServer.on("/api/ota/github/install", HTTP_POST, []() {
+    UiCf64v::notifyUserActivity();
+    if (gOtaBusy) {
+      gServer.send(409, "application/json", "{\"ok\":false,\"error\":\"ota_busy\"}");
+      return;
+    }
+    String err;
+    if (!GithubOta::startInstall(&err)) {
+      const int code = (err == "wifi_offline") ? 503 : 409;
+      JsonDocument doc;
+      doc["ok"] = false;
+      doc["error"] = err;
+      String out;
+      serializeJson(doc, out);
+      gServer.send(code, "application/json", out);
+      return;
+    }
+    gServer.send(202, "application/json", "{\"ok\":true,\"started\":true}");
+  });
+
   gServer.on(
       "/api/ota/upload",
       HTTP_POST,
@@ -480,7 +577,6 @@ void startWebServer() {
         gHttpOtaStarted = false;
         gHttpOtaBytes = 0;
         if (shouldRestart) {
-          gOtaBusy = false;
           delay(300);
           ESP.restart();
         }
@@ -491,7 +587,7 @@ void startWebServer() {
           gHttpOtaErr = "";
           gHttpOtaStarted = false;
           gHttpOtaBytes = 0;
-          if (gOtaBusy) {
+          if (gOtaBusy || GithubOta::isInstalling() || GithubOta::isChecking()) {
             gHttpOtaErr = "ota_busy";
             return;
           }
@@ -660,11 +756,13 @@ void begin() {
   gNetPrefs.end();
 
   GaggiMateSync::begin(gGmHost, NetworkDefaults::DEFAULT_GAGGIMATE_PORT);
+  GithubOta::begin();
   beginStaConnect();
   startWebServer();
 }
 
 void update() {
+  const bool ghFrozen = GithubOta::isHardwareFrozen();
   if (gNetStatus == NetStatus::CONNECTING) {
     if (WiFi.status() == WL_CONNECTED) {
       gNetStatus = NetStatus::STA_CONNECTED;
@@ -683,7 +781,9 @@ void update() {
       if (!gOtaStarted) {
         startOtaAndMdns();
       }
-      ArduinoOTA.handle();
+      if (!ghFrozen) {
+        ArduinoOTA.handle();
+      }
       if (gOtaBusy) {
         return;
       }
@@ -699,7 +799,9 @@ void update() {
   }
 
   gServer.handleClient();
-  GaggiMateSync::update(gNetStatus == NetStatus::STA_CONNECTED);
+  if (!ghFrozen) {
+    GaggiMateSync::update(gNetStatus == NetStatus::STA_CONNECTED);
+  }
 }
 
 NetStatus getStatus() {
@@ -722,11 +824,11 @@ String getGaggiMateHost() {
 }
 
 bool isOtaUpdating() {
-  return gOtaBusy;
+  return gOtaBusy || GithubOta::isHardwareFrozen();
 }
 
 uint8_t getOtaProgress() {
-  return gOtaPct;
+  return GithubOta::isInstalling() ? GithubOta::getProgress() : gOtaPct;
 }
 
 void setWifiCredentials(const String &ssid, const String &pass) {

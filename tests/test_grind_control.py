@@ -156,7 +156,9 @@ class TestWebUiGenerator(unittest.TestCase):
             "motorSpeed", "backlashUnits", "pitchMm", "maxScale",
             "detMech", "mechRingTeeth", "mechPulleyTeeth", "mechUnitsPerRev", "chkInvertDir", "mechRatioPill", "btnSaveMech",
             "detDisplayPrev", "fbCanvas", "detGmConn", "gmCountPill", "gmStatusLine", "gmHost", "chkSyncToGm",
-            "detOta", "fwVerPill", "otaFile", "btnOtaUpload", "otaProg", "otaFill", "otaStatus",
+            "detOta", "fwVerPill", "otaChannel", "otaRepo", "btnSaveOtaRepo",
+            "btnOtaCheck", "btnOtaGithubInstall", "otaGithubInfo",
+            "otaFile", "btnOtaUpload", "otaProg", "otaFill", "otaStatus",
             "diagIp", "diagUptime", "diagHeap", "diagDesync", "diagEofs", "diagGm",
         ]
         for dom_id in required_ids:
@@ -254,9 +256,70 @@ class TestFirmwareConfigVersion(unittest.TestCase):
         cfg_path = os.path.join(ROOT, "include", "config.h")
         with open(cfg_path, "r", encoding="utf-8") as f:
             cfg = f.read()
-        self.assertIn('VERSION = "v0.9.5"', cfg)
+        m = re.search(r'#define\s+GRINDCONTROL_FW_VERSION\s+"v(\d+)\.(\d+)\.(\d+)"', cfg)
+        self.assertIsNotNone(m, "GRINDCONTROL_FW_VERSION macro missing")
+        self.assertEqual(int(m.group(1)), 0, "Firmware major version must remain < 1.0 until approved")
+        self.assertIn('GRINDCONTROL_FW_VERSION "v0.9.6"', cfg)
+        self.assertIn('DEFAULT_GITHUB_REPO = "MrPsyco/GrindControl"', cfg)
+        self.assertIn('DEFAULT_OTA_CHANNEL = "stable"', cfg)
         self.assertIn('MDNS_HOSTNAME = "grindcontrol"', cfg)
         self.assertIn('SETUP_AP_SSID = "GrindControl-Setup"', cfg)
+
+    def test_github_release_workflow_and_ota_security(self):
+        wf_path = os.path.join(ROOT, ".github", "workflows", "release.yml")
+        self.assertTrue(os.path.isfile(wf_path), "GitHub Actions workflow missing")
+        with open(wf_path, "r", encoding="utf-8") as f:
+            wf = f.read()
+        for expected in ["manifest.json", "sha256", "stable", "nightly", "GRINDCONTROL_FW_VERSION"]:
+            self.assertIn(expected, wf)
+
+        ota_cpp = os.path.join(ROOT, "src", "github_ota.cpp")
+        with open(ota_cpp, "r", encoding="utf-8") as f:
+            ota = f.read()
+        self.assertIn("esp_crt_bundle_attach", ota)
+        self.assertIn("mbedtls_sha256_finish", ota)
+        self.assertIn("https://objects.githubusercontent.com/", ota)
+        self.assertIn("https://release-assets.githubusercontent.com/", ota)
+        self.assertNotIn("setInsecure", ota)
+
+    def test_repo_and_url_validation_rules(self):
+        def sanitize_repo(raw):
+            s = raw.strip()
+            if s.startswith("https://github.com/"):
+                s = s[19:]
+            elif s.startswith("http://github.com/"):
+                s = s[18:]
+            s = s.rstrip("/")
+            if s.endswith(".git"):
+                s = s[:-4]
+            s = s.rstrip("/")
+            if len(s) < 3 or len(s) > 80 or ".." in s:
+                return None
+            parts = s.split("/")
+            if len(parts) != 2 or not parts[0] or not parts[1]:
+                return None
+            if not all(re.match(r"^[A-Za-z0-9._-]+$", p) for p in parts):
+                return None
+            return s
+
+        def is_trusted_url(url):
+            if not url or len(url) > 512 or any(c <= " " or c in "\"'" for c in url):
+                return False
+            return (
+                url.startswith("https://github.com/")
+                or url.startswith("https://objects.githubusercontent.com/")
+                or url.startswith("https://release-assets.githubusercontent.com/")
+            )
+
+        self.assertEqual(sanitize_repo("https://github.com/MrPsyco/GrindControl.git"), "MrPsyco/GrindControl")
+        self.assertEqual(sanitize_repo("MrPsyco/GrindControl/"), "MrPsyco/GrindControl")
+        self.assertIsNone(sanitize_repo("MrPsyco/../evil"))
+        self.assertIsNone(sanitize_repo("onlyowner"))
+        self.assertIsNone(sanitize_repo("a/b/c"))
+        self.assertTrue(is_trusted_url("https://github.com/MrPsyco/GrindControl/releases/download/v0.9.6/firmware.bin"))
+        self.assertTrue(is_trusted_url("https://objects.githubusercontent.com/github-production-release-asset/foo.bin"))
+        self.assertFalse(is_trusted_url("http://github.com/MrPsyco/GrindControl/firmware.bin"))
+        self.assertFalse(is_trusted_url("https://evil.example.com/firmware.bin"))
 
 
 if __name__ == "__main__":
