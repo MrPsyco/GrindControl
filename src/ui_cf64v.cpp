@@ -512,41 +512,43 @@ void update() {
     lv_obj_set_style_arc_color(gArcActual, lv_color_hex(arcColor), LV_PART_INDICATOR);
   }
 
-  char buf[96];
-  if (gLblRowMethod != nullptr) {
-    if (WifiOtaWeb::isOtaUpdating()) {
-      snprintf(buf, sizeof(buf), "OTA Update %u%%", WifiOtaWeb::getOtaProgress());
-    } else {
-      snprintf(buf, sizeof(buf), "%s", UiCf64v::getPrimaryBrewMethod(gTargetDial));
-    }
-    if (gLastRowMethodText != buf) {
-      gLastRowMethodText = buf;
-      lv_label_set_text(gLblRowMethod, buf);
-    }
-  }
-
-  const auto &gm = GaggiMateSync::getState();
-  bool gmOnline = false;
-  if (WifiOtaWeb::getStatus() == NetStatus::SETUP_AP) {
-    snprintf(buf, sizeof(buf), "AP: %s", NetworkDefaults::SETUP_AP_SSID);
-  } else if (gm.connected) {
-    snprintf(buf, sizeof(buf), "%s | %.1f\xC2\xB0" "C",
-             gm.activeProfileLabel.c_str(), gm.currentTemp);
-    gmOnline = true;
-  } else {
-    snprintf(buf, sizeof(buf), "GaggiMate: Offline");
-  }
-  if (!gGmLabelInit || gLastGmText != buf) {
-    gLastGmText = buf;
-    lv_label_set_text(gLblGm, buf);
-  }
-  if (!gGmLabelInit || gLastGmConnected != gmOnline) {
-    gLastGmConnected = gmOnline;
-    lv_obj_set_style_text_color(gLblGm, lv_color_hex(gmOnline ? COL_ACCENT : COL_MUTED), 0);
-  }
-  gGmLabelInit = true;
-
   lv_obj_t *activeScr = lv_screen_active();
+  const auto &gm = GaggiMateSync::getState();
+  if (activeScr == gScrMain) {
+    char buf[96];
+    if (gLblRowMethod != nullptr) {
+      if (WifiOtaWeb::isOtaUpdating()) {
+        snprintf(buf, sizeof(buf), "OTA Update %u%%", WifiOtaWeb::getOtaProgress());
+      } else {
+        snprintf(buf, sizeof(buf), "%s", UiCf64v::getPrimaryBrewMethod(gTargetDial));
+      }
+      if (gLastRowMethodText != buf) {
+        gLastRowMethodText = buf;
+        lv_label_set_text(gLblRowMethod, buf);
+      }
+    }
+
+    bool gmOnline = false;
+    if (WifiOtaWeb::getStatus() == NetStatus::SETUP_AP) {
+      snprintf(buf, sizeof(buf), "AP: %s", NetworkDefaults::SETUP_AP_SSID);
+    } else if (gm.connected) {
+      snprintf(buf, sizeof(buf), "%s | %.1f\xC2\xB0" "C",
+               gm.activeProfileLabel.c_str(), gm.currentTemp);
+      gmOnline = true;
+    } else {
+      snprintf(buf, sizeof(buf), "GaggiMate: Offline");
+    }
+    if (!gGmLabelInit || gLastGmText != buf) {
+      gLastGmText = buf;
+      lv_label_set_text(gLblGm, buf);
+    }
+    if (!gGmLabelInit || gLastGmConnected != gmOnline) {
+      gLastGmConnected = gmOnline;
+      lv_obj_set_style_text_color(gLblGm, lv_color_hex(gmOnline ? COL_ACCENT : COL_MUTED), 0);
+    }
+    gGmLabelInit = true;
+  }
+
   if (activeScr == gScrSetup) {
     refreshSetupHubIcons();
   } else if (activeScr == gScrGm) {

@@ -40,12 +40,12 @@ bool gLastTouchPressed = false;
 bool gBoardReady = false;
 int gFlashLockDepth = 0;
 
-constexpr uint32_t LCD_BB_LINES = 20;
-constexpr uint32_t LCD_BB_PX = HardwareConfig::SCREEN_WIDTH * LCD_BB_LINES; // 9600 px
-constexpr uint32_t LCD_BB_BYTES = LCD_BB_PX * sizeof(uint16_t);             // 19200 B
+constexpr uint32_t LCD_BB_LINES = 24;
+constexpr uint32_t LCD_BB_PX = HardwareConfig::SCREEN_WIDTH * LCD_BB_LINES; // 11520 px
+constexpr uint32_t LCD_BB_BYTES = LCD_BB_PX * sizeof(uint16_t);             // 23040 B
 constexpr uint32_t LCD_FB_BYTES =
     static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * HardwareConfig::SCREEN_HEIGHT * sizeof(uint16_t);
-constexpr uint32_t LCD_EXPECTED_EOFS_PER_FRAME = HardwareConfig::SCREEN_HEIGHT / LCD_BB_LINES; // 24
+constexpr uint32_t LCD_EXPECTED_EOFS_PER_FRAME = HardwareConfig::SCREEN_HEIGHT / LCD_BB_LINES; // 20
 
 // Verified from ESP-IDF 5.3.0 firmware.elf disassembly (workaround for esp-idf#19070):
 constexpr size_t RGB_OFF_FB_SIZE = 132;
@@ -106,6 +106,7 @@ void displayFlushCb(lv_display_t *disp, const lv_area_t *area, uint8_t *pxMap) {
                             static_cast<size_t>(x1 - area->x1);
 
   if constexpr (HardwareConfig::DISPLAY_ROTATION_DEG == 270) {
+    const uint32_t rowSpanBytes = h * sizeof(uint16_t);
     for (uint32_t col = 0; col < w; ++col) {
       const int32_t py = (HardwareConfig::SCREEN_HEIGHT - 1) - (x1 + static_cast<int32_t>(col));
       uint16_t *dst = gFramebuffer + static_cast<size_t>(py) * HardwareConfig::SCREEN_WIDTH + y1;
@@ -119,11 +120,11 @@ void displayFlushCb(lv_display_t *disp, const lv_area_t *area, uint8_t *pxMap) {
           dst[row] = srcBase[static_cast<size_t>(row) * srcStride + col];
         }
       }
+      const uint32_t rawAddr = reinterpret_cast<uint32_t>(dst);
+      const uint32_t alignedAddr = rawAddr & ~63U;
+      const uint32_t alignedLen = ((rawAddr - alignedAddr) + rowSpanBytes + 63U) & ~63U;
+      Cache_WriteBack_Addr(alignedAddr, alignedLen);
     }
-    const int32_t pyMin = (HardwareConfig::SCREEN_HEIGHT - 1) - x2;
-    uint16_t *firstDstRow = gFramebuffer + static_cast<size_t>(pyMin) * HardwareConfig::SCREEN_WIDTH;
-    Cache_WriteBack_Addr(reinterpret_cast<uint32_t>(firstDstRow),
-                         static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * w * sizeof(uint16_t));
   } else {
     uint16_t *firstRow = gFramebuffer + static_cast<size_t>(y1) * HardwareConfig::SCREEN_WIDTH;
     for (uint32_t row = 0; row < h; ++row) {
@@ -320,7 +321,7 @@ bool begin() {
 
   esp_lcd_rgb_panel_config_t panelCfg = {};
   panelCfg.clk_src = LCD_CLK_SRC_DEFAULT;
-  panelCfg.timings.pclk_hz = 12000000;
+  panelCfg.timings.pclk_hz = 10000000;
   panelCfg.timings.h_res = HardwareConfig::SCREEN_WIDTH;
   panelCfg.timings.v_res = HardwareConfig::SCREEN_HEIGHT;
   panelCfg.timings.hsync_pulse_width = 4;
@@ -441,7 +442,7 @@ bool begin() {
   setBacklight(gBacklightPct);
 
   gEncQueue = xQueueCreate(32, sizeof(EncoderEvent));
-  xTaskCreatePinnedToCore(encoderSampleTask, "enc_task", 3072, nullptr, 2, &gEncTaskHandle, 0);
+  xTaskCreatePinnedToCore(encoderSampleTask, "enc_task", 3072, nullptr, 2, &gEncTaskHandle, 1);
   gBoardReady = true;
 
   return true;
