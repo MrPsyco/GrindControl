@@ -24,7 +24,7 @@ static constexpr int PCF8574_ADDR = 0x21;
 static constexpr int CST8XX_ADDR = 0x15;
 
 static constexpr int BACKLIGHT_PIN = 6;
-static constexpr int BACKLIGHT_PWM_FREQ = 5000;
+static constexpr int BACKLIGHT_PWM_FREQ = 20000;
 static constexpr int BACKLIGHT_PWM_RES = 8;
 
 static constexpr int ENCODER_A_PIN = 42;

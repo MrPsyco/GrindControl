@@ -40,12 +40,12 @@ bool gLastTouchPressed = false;
 bool gBoardReady = false;
 int gFlashLockDepth = 0;
 
-constexpr uint32_t LCD_BB_LINES = 24;
-constexpr uint32_t LCD_BB_PX = HardwareConfig::SCREEN_WIDTH * LCD_BB_LINES; // 11520 px
-constexpr uint32_t LCD_BB_BYTES = LCD_BB_PX * sizeof(uint16_t);             // 23040 B
+constexpr uint32_t LCD_BB_LINES = 0;
+constexpr uint32_t LCD_BB_PX = 0;
+constexpr uint32_t LCD_BB_BYTES = 0;
 constexpr uint32_t LCD_FB_BYTES =
     static_cast<uint32_t>(HardwareConfig::SCREEN_WIDTH) * HardwareConfig::SCREEN_HEIGHT * sizeof(uint16_t);
-constexpr uint32_t LCD_EXPECTED_EOFS_PER_FRAME = HardwareConfig::SCREEN_HEIGHT / LCD_BB_LINES; // 20
+constexpr uint32_t LCD_EXPECTED_EOFS_PER_FRAME = 0;
 
 // Verified from ESP-IDF 5.3.0 firmware.elf disassembly (workaround for esp-idf#19070):
 constexpr size_t RGB_OFF_FB_SIZE = 132;
@@ -64,20 +64,25 @@ bool IRAM_ATTR onLcdVsyncCb(esp_lcd_panel_handle_t panel,
   (void)edata;
   (void)userCtx;
   const uint32_t vsyncNum = ++gLcdVsyncCount;
-  if (!gRgbStructVerified || panel == nullptr) {
-    return false;
-  }
-  uint8_t *raw = reinterpret_cast<uint8_t *>(panel);
-  volatile uint32_t *bouncePosPx = reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BOUNCE_POS_PX);
-  volatile uint32_t *bbEofCount = reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BB_EOF_COUNT);
-  const uint32_t eofs = *bbEofCount;
-  gLcdLastFrameEofs = eofs;
-  *bbEofCount = 0;
-  if (eofs != LCD_EXPECTED_EOFS_PER_FRAME) {
-    if (vsyncNum > 2) {
-      gLcdDesyncCount++;
+  if constexpr (LCD_BB_PX > 0) {
+    if (!gRgbStructVerified || panel == nullptr) {
+      return false;
     }
-    *bouncePosPx = 0;
+    uint8_t *raw = reinterpret_cast<uint8_t *>(panel);
+    volatile uint32_t *bouncePosPx = reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BOUNCE_POS_PX);
+    volatile uint32_t *bbEofCount = reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BB_EOF_COUNT);
+    const uint32_t eofs = *bbEofCount;
+    gLcdLastFrameEofs = eofs;
+    *bbEofCount = 0;
+    if (eofs != LCD_EXPECTED_EOFS_PER_FRAME) {
+      if (vsyncNum > 2) {
+        gLcdDesyncCount++;
+      }
+      *bouncePosPx = 0;
+    }
+  } else {
+    (void)panel;
+    (void)vsyncNum;
   }
   return false;
 }
@@ -321,7 +326,7 @@ bool begin() {
 
   esp_lcd_rgb_panel_config_t panelCfg = {};
   panelCfg.clk_src = LCD_CLK_SRC_DEFAULT;
-  panelCfg.timings.pclk_hz = 10000000;
+  panelCfg.timings.pclk_hz = 7000000;
   panelCfg.timings.h_res = HardwareConfig::SCREEN_WIDTH;
   panelCfg.timings.v_res = HardwareConfig::SCREEN_HEIGHT;
   panelCfg.timings.hsync_pulse_width = 4;
@@ -373,21 +378,26 @@ bool begin() {
     return false;
   }
 
-  const uint8_t *rawPanel = reinterpret_cast<const uint8_t *>(gPanelHandle);
-  const uint32_t seenFbSize = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_FB_SIZE);
-  const uint32_t seenBbSize = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BB_SIZE);
-  const uint32_t seenBouncePos = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BOUNCE_POS_PX);
-  const uint32_t seenEofCount = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BB_EOF_COUNT);
-  gRgbStructVerified = (seenFbSize == LCD_FB_BYTES &&
-                        seenBbSize == LCD_BB_BYTES &&
-                        seenBouncePos == 0 &&
-                        seenEofCount == 0);
-  Serial.printf("[BOARD] RGB struct check: %s (fb=%u bb=%u pos=%u eof=%u)\n",
-                gRgbStructVerified ? "OK" : "MISMATCH",
-                static_cast<unsigned>(seenFbSize),
-                static_cast<unsigned>(seenBbSize),
-                static_cast<unsigned>(seenBouncePos),
-                static_cast<unsigned>(seenEofCount));
+  if constexpr (LCD_BB_PX > 0) {
+    const uint8_t *rawPanel = reinterpret_cast<const uint8_t *>(gPanelHandle);
+    const uint32_t seenFbSize = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_FB_SIZE);
+    const uint32_t seenBbSize = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BB_SIZE);
+    const uint32_t seenBouncePos = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BOUNCE_POS_PX);
+    const uint32_t seenEofCount = *reinterpret_cast<const uint32_t *>(rawPanel + RGB_OFF_BB_EOF_COUNT);
+    gRgbStructVerified = (seenFbSize == LCD_FB_BYTES &&
+                          seenBbSize == LCD_BB_BYTES &&
+                          seenBouncePos == 0 &&
+                          seenEofCount == 0);
+    Serial.printf("[BOARD] RGB struct check: %s (fb=%u bb=%u pos=%u eof=%u)\n",
+                  gRgbStructVerified ? "OK" : "MISMATCH",
+                  static_cast<unsigned>(seenFbSize),
+                  static_cast<unsigned>(seenBbSize),
+                  static_cast<unsigned>(seenBouncePos),
+                  static_cast<unsigned>(seenEofCount));
+  } else {
+    gRgbStructVerified = true;
+    Serial.println("[BOARD] Direct PSRAM GDMA RGB mode (pclk=7MHz, no bounce buffer)");
+  }
 
   esp_lcd_rgb_panel_event_callbacks_t cbs = {};
   cbs.on_vsync = onLcdVsyncCb;
@@ -498,10 +508,12 @@ void endFlashWrite() {
     return;
   }
   if (gPanelHandle != nullptr) {
-    if (gRgbStructVerified) {
-      uint8_t *raw = reinterpret_cast<uint8_t *>(gPanelHandle);
-      *reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BOUNCE_POS_PX) = 0;
-      *reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BB_EOF_COUNT) = 0;
+    if constexpr (LCD_BB_PX > 0) {
+      if (gRgbStructVerified) {
+        uint8_t *raw = reinterpret_cast<uint8_t *>(gPanelHandle);
+        *reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BOUNCE_POS_PX) = 0;
+        *reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BB_EOF_COUNT) = 0;
+      }
     }
     esp_err_t err = esp_lcd_panel_reset(gPanelHandle);
     if (err == ESP_OK) {
