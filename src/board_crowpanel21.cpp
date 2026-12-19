@@ -466,7 +466,7 @@ void stopForOta() {
   if (gBoardReady) {
     const uint32_t startVsync = gLcdVsyncCount;
     const unsigned long waitStart = millis();
-    while (gLcdVsyncCount == startVsync && (millis() - waitStart) < 35UL) {
+    while (gLcdVsyncCount == startVsync && (millis() - waitStart) < 60UL) {
       delayMicroseconds(100);
     }
   }
@@ -490,9 +490,10 @@ void beginFlashWrite() {
   }
   const uint32_t startVsync = gLcdVsyncCount;
   const unsigned long waitStart = millis();
-  while (gLcdVsyncCount == startVsync && (millis() - waitStart) < 35UL) {
+  while (gLcdVsyncCount == startVsync && (millis() - waitStart) < 60UL) {
     delayMicroseconds(100);
   }
+  ledcWrite(HardwareConfig::BACKLIGHT_PIN, 0);
   LCD_CAM.lc_dma_int_ena.val = 0;
   LCD_CAM.lc_dma_int_clr.val = 0xFFFFFFFF;
   LCD_CAM.lcd_user.lcd_start = 0;
@@ -515,12 +516,20 @@ void endFlashWrite() {
         *reinterpret_cast<volatile uint32_t *>(raw + RGB_OFF_BB_EOF_COUNT) = 0;
       }
     }
+    const uint32_t restartVsync = gLcdVsyncCount;
     esp_err_t err = esp_lcd_panel_reset(gPanelHandle);
     if (err == ESP_OK) {
       err = esp_lcd_panel_init(gPanelHandle);
     }
+    if (err == ESP_OK) {
+      const unsigned long settleStart = millis();
+      while ((gLcdVsyncCount - restartVsync) < 2U && (millis() - settleStart) < 120UL) {
+        delayMicroseconds(200);
+      }
+    }
     gLastLcdRestartErr = static_cast<int>(err);
   }
+  setBacklight(gBacklightPct);
   if (gEncTaskHandle != nullptr) {
     vTaskResume(gEncTaskHandle);
   }

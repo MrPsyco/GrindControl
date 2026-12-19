@@ -676,6 +676,7 @@ void enterStandby() {
     Servo42C::releaseMotorNow();
     BoardCrowPanel::setBacklight(STANDBY_BACKLIGHT_PCT);
     lv_screen_load(gScrStandby);
+    Servo42C::savePositionIfDirty();
   }
 }
 

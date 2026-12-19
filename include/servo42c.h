@@ -46,5 +46,6 @@ void refreshHoldTimer();
 bool isCalibrated();
 int64_t getRawEncoderCounts();
 void savePositionNow();
+bool savePositionIfDirty();
 float getLastSavedDial();
 } // namespace Servo42C

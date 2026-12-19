@@ -28,6 +28,7 @@ bool gHoldTorque = true;
 bool gMotorEnergized = false;
 unsigned long gMotorActiveUntilMs = 0;
 constexpr unsigned long MOTOR_HOLD_TIMEOUT_MS = 180000UL; // 3 min active session hold
+constexpr unsigned long POS_AUTOSAVE_IDLE_MS = 60000UL;    // 60 s idle before NVS position auto-save
 
 float gCurrentSetting = 14.0f;
 float gTargetSetting = 14.0f;
@@ -489,15 +490,8 @@ void update() {
   }
 
   if (gHardwareDetected && !gMoving && (gDirtyPos || !gSavedHasZeroCnt) &&
-      (now >= 10000UL) && (now - gLastMotionChangeMs >= 2000UL)) {
-    gDirtyPos = false;
-    const bool dialChanged = fabsf(gCurrentSetting - gLastSavedDial) >= 0.05f;
-    const bool encChanged = abs(static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gLastSavedEncValue)) >= 30;
-    const bool countsChanged = llabs(gLastTotalCounts - gSavedLastCnt) >= 30;
-    const bool zeroChanged = (gZeroOffsetCounts != gSavedZeroCnt);
-    if (dialChanged || encChanged || countsChanged || zeroChanged || !gSavedHasZeroCnt) {
-      savePositionNow();
-    }
+      (now >= 10000UL) && (now - gLastMotionChangeMs >= POS_AUTOSAVE_IDLE_MS)) {
+    savePositionIfDirty();
   }
 }
 
@@ -639,10 +633,30 @@ void savePositionNow() {
   gSavedEncAng = gLastEncValue;
   gSavedZeroCnt = gZeroOffsetCounts;
   gSavedLastCnt = gLastTotalCounts;
+  gDirtyPos = false;
   if (gHardwareDetected) {
     gSavedEncValid = true;
     gSavedHasZeroCnt = true;
   }
+}
+
+bool savePositionIfDirty() {
+  if (!gHardwareDetected || gMoving) {
+    return false;
+  }
+  if (!gDirtyPos && gSavedHasZeroCnt) {
+    return false;
+  }
+  gDirtyPos = false;
+  const bool dialChanged = fabsf(gCurrentSetting - gLastSavedDial) >= 0.05f;
+  const bool encChanged = abs(static_cast<int32_t>(gLastEncValue) - static_cast<int32_t>(gLastSavedEncValue)) >= 30;
+  const bool countsChanged = llabs(gLastTotalCounts - gSavedLastCnt) >= 30;
+  const bool zeroChanged = (gZeroOffsetCounts != gSavedZeroCnt);
+  if (dialChanged || encChanged || countsChanged || zeroChanged || !gSavedHasZeroCnt) {
+    savePositionNow();
+    return true;
+  }
+  return false;
 }
 
 float getLastSavedDial() {
