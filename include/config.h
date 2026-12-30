@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #ifndef GRINDCONTROL_FW_VERSION
-#define GRINDCONTROL_FW_VERSION "v0.9.6"
+#define GRINDCONTROL_FW_VERSION "v0.9.7"
 #endif
 
 namespace FirmwareInfo {

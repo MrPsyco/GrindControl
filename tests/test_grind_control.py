@@ -259,7 +259,7 @@ class TestFirmwareConfigVersion(unittest.TestCase):
         m = re.search(r'#define\s+GRINDCONTROL_FW_VERSION\s+"v(\d+)\.(\d+)\.(\d+)"', cfg)
         self.assertIsNotNone(m, "GRINDCONTROL_FW_VERSION macro missing")
         self.assertEqual(int(m.group(1)), 0, "Firmware major version must remain < 1.0 until approved")
-        self.assertIn('GRINDCONTROL_FW_VERSION "v0.9.6"', cfg)
+        self.assertIn('GRINDCONTROL_FW_VERSION "v0.9.7"', cfg)
         self.assertIn('DEFAULT_GITHUB_REPO = "MrPsyco/GrindControl"', cfg)
         self.assertIn('DEFAULT_OTA_CHANNEL = "stable"', cfg)
         self.assertIn('MDNS_HOSTNAME = "grindcontrol"', cfg)
