@@ -1,0 +1,9 @@
+{
+  "version": "v0.9.8",
+  "channel": "stable",
+  "tag": "v0.9.8",
+  "sha256": "f21722e20c385cf68fdafcb15abcfb4610f9a8a5eadba649b4c03a91cdfcb06c",
+  "size": 1928640,
+  "built_at": "2026-12-31T12:12:06Z",
+  "notes": "Release v0.9.8: community launch prep (GPL-3.0, DE/EN UI, Web-Flasher, README)"
+}
