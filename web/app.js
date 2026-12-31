@@ -2,6 +2,7 @@ let state = {
   dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90,
   motorSpeed:10, backlashUnits:0.8, ringTeeth:110, pulleyTeeth:20, unitsPerRev:120, invertDir:true,
   motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80,
+  wifiSsid:'', wifiRssi:0, wifiMode:'',
   gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.8',
   language:'en',
   otaChannel:'stable', otaRepo:'MrPsyco/GrindControl', otaUpdateAvailable:false, otaLatestVersion:''
@@ -195,6 +196,10 @@ const I18N = {
     gmProfileCount:'{n} GM Profiles',
     gmConnLine:'Connected to {host} · Profile: {prof} ({temp} °C)',
     gmDisconnLine:'Disconnected ({host})',
+    wifiConnLine:'Connected to {ssid} ({rssi} dBm)',
+    wifiApLine:'Setup AP active: {ssid}',
+    wifiConnectingLine:'Connecting to {ssid}...',
+    wifiOffline:'Not connected',
     yesNvs:'Yes (NVS)',
     no:'No',
     langSwitched:'Language set to English',
@@ -394,6 +399,10 @@ const I18N = {
     gmProfileCount:'{n} GM-Profile',
     gmConnLine:'Verbunden mit {host} · Profil: {prof} ({temp} °C)',
     gmDisconnLine:'Nicht verbunden ({host})',
+    wifiConnLine:'Verbunden mit {ssid} ({rssi} dBm)',
+    wifiApLine:'Setup-AP aktiv: {ssid}',
+    wifiConnectingLine:'Verbinde mit {ssid}...',
+    wifiOffline:'Nicht verbunden',
     yesNvs:'Ja (NVS)',
     no:'Nein',
     langSwitched:'Sprache auf Deutsch gestellt',
@@ -1282,6 +1291,24 @@ function renderStatusTexts(){
   document.getElementById('gmStatusLine').textContent = state.gmConnected
     ? t('gmConnLine', {host: state.gmHost, prof: state.gmProfile, temp: Number(state.gmTemp).toFixed(1)})
     : t('gmDisconnLine', {host: state.gmHost || '-'});
+  const wifiPill = document.getElementById('wifiSsidPill');
+  if(wifiPill){
+    wifiPill.textContent = state.wifiMode === 'ap'
+      ? ('AP: ' + (state.wifiSsid || 'GrindControl-Setup'))
+      : (state.wifiSsid || '-');
+  }
+  const wifiLine = document.getElementById('wifiStatusLine');
+  if(wifiLine){
+    if(state.wifiMode === 'sta' && state.wifiSsid){
+      wifiLine.textContent = t('wifiConnLine', {ssid: state.wifiSsid, rssi: state.wifiRssi ?? 0});
+    } else if(state.wifiMode === 'ap'){
+      wifiLine.textContent = t('wifiApLine', {ssid: state.wifiSsid || 'GrindControl-Setup'});
+    } else if(state.wifiSsid){
+      wifiLine.textContent = t('wifiConnectingLine', {ssid: state.wifiSsid});
+    } else {
+      wifiLine.textContent = t('wifiOffline');
+    }
+  }
   document.getElementById('calState').textContent = state.calibrated ? t('yesNvs') : t('no');
 }
 
@@ -1330,6 +1357,7 @@ async function refreshStatus(){
     if(ae !== 'otaChannel' && state.otaChannel) document.getElementById('otaChannel').value = state.otaChannel;
     if(ae !== 'otaRepo' && state.otaRepo) document.getElementById('otaRepo').value = state.otaRepo;
     if(ae !== 'gmHost' && !document.getElementById('gmHost').value) document.getElementById('gmHost').value = state.gmHost || '';
+    if(ae !== 'wifiSsid' && !document.getElementById('wifiSsid').value && state.wifiMode !== 'ap' && state.wifiSsid) document.getElementById('wifiSsid').value = state.wifiSsid;
 
     document.getElementById('diagIp').textContent = state.ip || '-';
     document.getElementById('diagUptime').textContent = fmtUptime(state.uptimeMs);

@@ -159,7 +159,7 @@ class TestWebUiGenerator(unittest.TestCase):
             "detOta", "fwVerPill", "otaChannel", "otaRepo", "btnSaveOtaRepo",
             "btnOtaCheck", "btnOtaGithubInstall", "otaGithubInfo",
             "otaFile", "btnOtaUpload", "otaProg", "otaFill", "otaStatus",
-            "detWifiDiag", "diagIp", "diagUptime", "diagHeap", "diagDesync", "diagEofs", "diagGm",
+            "detWifiDiag", "wifiSsidPill", "wifiStatusLine", "diagIp", "diagUptime", "diagHeap", "diagDesync", "diagEofs", "diagGm",
         ]
         for dom_id in required_ids:
             self.assertIn(f'id="{dom_id}"', html, f"Missing id={dom_id}")

@@ -137,6 +137,14 @@ void startWebServer() {
     doc["standby"] = UiCf64v::isStandbyActive();
     doc["backlight"] = BoardCrowPanel::getBacklight();
     doc["ip"] = WifiOtaWeb::getIpString();
+    const bool staConnected = (gNetStatus == NetStatus::STA_CONNECTED);
+    String activeSsid = staConnected ? WiFi.SSID() : (gNetStatus == NetStatus::SETUP_AP ? String(NetworkDefaults::SETUP_AP_SSID) : gSsid);
+    if (staConnected && activeSsid.isEmpty()) {
+      activeSsid = gSsid;
+    }
+    doc["wifiSsid"] = activeSsid;
+    doc["wifiRssi"] = staConnected ? WiFi.RSSI() : 0;
+    doc["wifiMode"] = staConnected ? "sta" : (gNetStatus == NetStatus::SETUP_AP ? "ap" : "connecting");
 
     doc["activeProfileId"] = active ? active->id : "";
     doc["activeProfileName"] = active ? active->name : "";
