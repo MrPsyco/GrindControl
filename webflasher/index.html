@@ -17,15 +17,17 @@ body{
 }
 .wrap{max-width:680px;margin:0 auto;display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:nowrap}
+@media(max-width:520px){header{flex-wrap:wrap}}
 .brand{font-size:1.55rem;font-weight:800;letter-spacing:.2px}
 .brand span{color:var(--accent)}
 .sub{color:var(--muted);font-size:.94rem;margin:6px 0 0}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 .pill{
-  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;
   font-size:.78rem;font-weight:700;background:var(--card2);border:1px solid var(--border);color:var(--muted);
+  white-space:nowrap;flex:none;
 }
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 @media(max-width:480px){.seg{grid-template-columns:1fr}}
@@ -43,8 +45,7 @@ a:hover{text-decoration:underline}
 }
 .meta code{color:var(--green);word-break:break-all;font-size:.8rem}
 .flash-box{
-  margin-top:16px;display:flex;align-items:center;justify-content:space-between;
-  flex-wrap:wrap;gap:12px;
+  margin-top:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
 }
 esp-web-install-button{
   --esp-tools-button-color:#2ca4f6;
@@ -88,7 +89,7 @@ footer{text-align:center;font-size:.82rem;color:var(--muted)}
 
     <div class="flash-box">
       <esp-web-install-button id="installer" manifest="manifest-stable.json"></esp-web-install-button>
-      <div class="flash-note">Requires desktop Chrome or Edge with Web Serial support over USB-C. Hold no buttons needed on most boards.</div>
+      <div class="flash-note">Requires desktop Chrome or Edge with Web Serial over USB-C. No boot button press needed on most boards.</div>
     </div>
 
     <div class="warn">

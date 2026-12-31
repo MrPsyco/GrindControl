@@ -71,8 +71,8 @@
             <button class="btn-sec" onclick="nudge(0.1)">+0.1</button>
             <button class="btn-sec" onclick="nudge(1.0)">+1.0</button>
           </div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="manualGrind" min="0" max="90" step="0.1" value="14.0" style="max-width:120px" onkeydown="if(event.key==='Enter')moveTo(this.value)">
+          <div class="go-row">
+            <input type="number" id="manualGrind" min="0" max="90" step="0.1" value="14.0" onkeydown="if(event.key==='Enter')moveTo(this.value)">
             <button onclick="moveTo(document.getElementById('manualGrind').value)" data-i18n="btnGo">Go</button>
           </div>
           <div class="bean-bar">
@@ -142,36 +142,33 @@
             <span class="sw-track"></span>
           </div>
         </label>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="motorSpeed"><span data-i18n="lblMotorSpeed">Motor Speed (1–40, default 10):</span> <b id="motorSpeedVal">10</b></label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" style="flex:1" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
-            <button class="btn-sec" onclick="saveMotorSpeed()" data-i18n="btnSave">Save</button>
+        <div class="cal-block">
+          <div class="cal-block-head">
+            <label for="motorSpeed" style="font-weight:700" data-i18n="lblMotorSpeed">Motor Speed (1–40)</label>
+            <span class="pill" id="motorSpeedVal">10</span>
           </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintMotorSpeed">Lower values are quieter with more torque on the burr thread (recommended 8–15).</div>
+          <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
+          <div class="hint" data-i18n="hintMotorSpeed">Lower values are quieter with more torque on the burr thread (recommended 8–15).</div>
         </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="backlashUnits" data-i18n="lblBacklash">Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8" style="max-width:120px">
-            <button class="btn-sec" onclick="saveBacklash()" data-i18n="btnSave">Save</button>
+        <div class="cal-block">
+          <div class="cal-grid">
+            <div class="field" style="margin-bottom:0">
+              <label for="backlashUnits" data-i18n="lblBacklash">Anti-Backlash (0.0–3.0)</label>
+              <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="pitchMm" data-i18n="lblPitch">Thread Pitch (mm/rev)</label>
+              <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="maxScale" data-i18n="lblMaxScale">Max. Scale (90–180)</label>
+              <input type="number" id="maxScale" min="90" max="180" step="5" value="90">
+            </div>
           </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintBacklash">Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).</div>
-        </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="pitchMm" data-i18n="lblPitch">Thread Pitch (mm per 360° revolution)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
-            <button class="btn-sec" onclick="savePitch()" data-i18n="btnSave">Save</button>
+          <div class="inline-row" style="justify-content:space-between">
+            <div class="hint" style="flex:1;min-width:200px" data-i18n="hintCalGroup">Anti-backlash takes up thread play (0.0 = off). Only raise Max. Scale above 90 after checking travel by hand.</div>
+            <button class="btn-sec" id="btnSaveCalGroup" onclick="saveMotorCalGroup()" data-i18n="btnSaveCalGroup">Save settings</button>
           </div>
-        </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="maxScale" data-i18n="lblMaxScale">Max. Scale (upper limit 90–180, default 90)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
-            <button class="btn-sec" onclick="saveMaxScale()" data-i18n="btnSave">Save</button>
-          </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintMaxScale">Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
           <div style="font-weight:700;font-size:.92rem;margin-bottom:4px" data-i18n="lblCalZeroTitle">Zero Point Calibration (CAL 0)</div>
@@ -221,7 +218,14 @@
       <details id="detDisplayPrev">
         <summary><span data-i18n="secDisplayPrev">Display &amp; Live Preview</span><span class="inline-row" style="gap:8px"><span class="pill" id="dispStatusPill">Active · 80 %</span><span>&#9662;</span></span></summary>
         <div class="prev-grid" style="margin-top:12px">
-          <canvas id="fbCanvas" width="480" height="480"></canvas>
+          <div class="fb-wrap">
+            <canvas id="fbCanvas" width="480" height="480"></canvas>
+            <div class="fb-placeholder" id="fbPlaceholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a3.5 3.5 0 0 1 5 0"/><circle cx="12" cy="14" r="1.2"/></svg>
+              <b data-i18n="fbPlaceholderTitle">Live Preview</b>
+              <span data-i18n="fbPlaceholderSub">Tap "Load live screenshot"</span>
+            </div>
+          </div>
           <div style="display:grid;gap:10px;width:100%">
             <div class="inline-row">
               <button id="btnLoadFb" onclick="loadScreenPreview()" data-i18n="btnLoadFb">Load live screenshot</button>
@@ -249,7 +253,7 @@
           <div class="hint" id="gmStatusLine" style="margin-bottom:10px">Status: -</div>
           <div class="field">
             <label for="gmHost" data-i18n="lblGmHost">GaggiMate IP / Hostname</label>
-            <div class="inline-row" style="flex-wrap:nowrap">
+            <div class="gm-row">
               <input type="text" id="gmHost" placeholder="e.g. gaggimate.local" data-i18n-ph="phGmHost">
               <button onclick="saveGmHost()" data-i18n="btnConnect">Connect</button>
               <button class="btn-sec" id="btnDiscover" onclick="discoverGm()" data-i18n="btnDiscover">Discover</button>
@@ -283,7 +287,7 @@
             </div>
             <div class="field" style="margin-bottom:0">
               <label for="otaRepo"><span data-i18n="lblOtaRepo">GitHub Repository</span> (<code>owner/repo</code>)</label>
-              <div class="inline-row" style="flex-wrap:nowrap">
+              <div class="repo-row">
                 <input type="text" id="otaRepo" placeholder="MrPsyco/GrindControl">
                 <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()" data-i18n="btnSave">Save</button>
               </div>
@@ -293,13 +297,21 @@
             <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()" data-i18n="btnOtaCheck">Check for updates</button>
             <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled data-i18n="btnOtaInstall">Install update</button>
           </div>
-          <div class="hint" id="otaGithubInfo" data-i18n="otaInfoInit">Select a channel and check for updates.</div>
-          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
-          <span class="hint" id="otaStatus" data-i18n="otaReady">Ready · Current position is saved to NVS before every update.</span>
+          <div class="ota-box">
+            <div class="hint" id="otaGithubInfo" data-i18n="otaInfoInit">Select a channel and check for updates.</div>
+            <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
+            <span class="hint" id="otaStatus" data-i18n="otaReady">Ready · Current position is saved to NVS before every update.</span>
+          </div>
           <div class="ota-divider" data-i18n="otaManualHeader">Manual fallback (local file)</div>
           <div class="field" style="margin-bottom:0">
             <label for="otaFile"><span data-i18n="lblOtaFile">Firmware file</span> (<code>firmware.bin</code>)</label>
-            <input type="file" id="otaFile" accept=".bin">
+            <div style="position:relative">
+              <input type="file" id="otaFile" accept=".bin" class="sr-file" onchange="onOtaFileChange(this)">
+              <label for="otaFile" class="file-picker">
+                <span class="file-btn" data-i18n="btnChooseBin">Choose .bin file</span>
+                <span class="file-name" id="otaFileName" data-i18n="noFileSelected">No file selected</span>
+              </label>
+            </div>
           </div>
           <div class="inline-row">
             <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()" data-i18n="btnOtaUpload">Install local .bin</button>
@@ -314,7 +326,7 @@
         <div style="margin-top:12px">
           <div class="hint" id="wifiStatusLine" style="margin-bottom:10px">Status: -</div>
           <div style="font-weight:700;font-size:.9rem;margin-bottom:6px" data-i18n="lblWifiCreds">WiFi credentials</div>
-          <div class="inline-row" style="flex-wrap:nowrap">
+          <div class="wifi-row">
             <input type="text" id="wifiSsid" placeholder="WiFi SSID" data-i18n-ph="phWifiSsid">
             <input type="password" id="wifiPass" placeholder="New password" data-i18n-ph="phWifiPass">
             <button class="btn-sec" onclick="saveWifi()" data-i18n="btnSave">Save</button>
@@ -347,9 +359,9 @@
       </div>
       <div class="field">
         <label for="fGrind"><span data-i18n="lblGrindSetting">Grind setting</span> (0.0 – <span id="modalMaxScale">90</span>.0)</label>
-        <div class="inline-row" style="flex-wrap:nowrap">
+        <div class="modal-dial-row">
           <input type="number" id="fGrind" min="0" max="90" step="0.1" required>
-          <button type="button" class="btn-sec btn-sm" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)" data-i18n="btnUseCurrentDial">Use current dial</button>
+          <button type="button" class="btn-sec btn-sm" id="btnUseCurrentDial" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)" data-i18n="btnUseCurrentDial">Use current</button>
         </div>
       </div>
       <div class="field">

@@ -48,13 +48,16 @@ const I18N = {
     secMotorCal:'Motor & Calibration',
     lblHoldTitle:'Auto-Hold (holding torque for 3 min)',
     lblHoldDesc:'Releases automatically in standby; disabled = freewheel',
-    lblMotorSpeed:'Motor Speed (1–40, default 10):',
-    hintMotorSpeed:'Lower values are quieter with more torque on the burr thread (recommended 8–15).',
-    lblBacklash:'Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)',
+    lblMotorSpeed:'Motor Speed (1–40)',
+    hintMotorSpeed:'Lower values are quieter with more torque on the burr thread (recommended 8–15). Saves automatically on release.',
+    lblBacklash:'Anti-Backlash (0.0–3.0)',
     hintBacklash:'Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).',
-    lblPitch:'Thread Pitch (mm per 360° revolution)',
-    lblMaxScale:'Max. Scale (upper limit 90–180, default 90)',
+    lblPitch:'Thread Pitch (mm/rev)',
+    lblMaxScale:'Max. Scale (90–180)',
     hintMaxScale:'Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.',
+    hintCalGroup:'Anti-backlash takes up thread play (0.0 = off). Only raise Max. Scale above 90 after checking travel by hand.',
+    btnSaveCalGroup:'Save settings',
+    calGroupSaved:'Settings saved',
     lblCalZeroTitle:'Zero Point Calibration (CAL 0)',
     lblCalZeroDesc:'Stores the current physical position as 0.0 in NVS. Encoder:',
     lblCalibrated:'Calibrated:',
@@ -69,6 +72,8 @@ const I18N = {
     btnSaveMech:'Save mechanics',
     secDisplayPrev:'Display & Live Preview',
     btnLoadFb:'Load live screenshot',
+    fbPlaceholderTitle:'Live Preview',
+    fbPlaceholderSub:'Tap "Load live screenshot"',
     loading:'Loading...',
     hintScreenSwitch:'Switch screen on CrowPanel & capture:',
     scrCal:'Calibrate',
@@ -91,6 +96,8 @@ const I18N = {
     otaReady:'Ready · Current position is saved to NVS before every update.',
     otaManualHeader:'Manual fallback (local file)',
     lblOtaFile:'Firmware file',
+    btnChooseBin:'Choose .bin file',
+    noFileSelected:'No file selected',
     btnOtaUpload:'Install local .bin',
     secWifiDiag:'WiFi & System Diagnostics',
     lblWifiCreds:'WiFi credentials',
@@ -104,7 +111,7 @@ const I18N = {
     lblBeanName:'Bean name',
     phBeanName:'e.g. House Espresso',
     lblGrindSetting:'Grind setting',
-    btnUseCurrentDial:'Use current dial',
+    btnUseCurrentDial:'Use current',
     lblNote:'Note (optional)',
     phNote:'e.g. Dark / 18g in -> 32g out',
     lblLinkedGm:'Linked GaggiMate profile',
@@ -251,13 +258,16 @@ const I18N = {
     secMotorCal:'Motor & Kalibrierung',
     lblHoldTitle:'Auto-Hold (Haltestrom für 3 Min)',
     lblHoldDesc:'Schaltet im Standby automatisch ab; deaktiviert = Freilauf',
-    lblMotorSpeed:'Motor-Geschwindigkeit (1–40, Standard 10):',
-    hintMotorSpeed:'Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).',
-    lblBacklash:'Anti-Backlash (Überfahrt ins Grobe, 0.0–3.0, Standard 0.8)',
+    lblMotorSpeed:'Motor-Geschwindigkeit (1–40)',
+    hintMotorSpeed:'Niedriger = leiser und mehr Drehmoment am Gewinde (Empfehlung 8–15). Speichert beim Loslassen.',
+    lblBacklash:'Anti-Backlash (0.0–3.0)',
     hintBacklash:'Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).',
-    lblPitch:'Gewindesteigung (mm pro 360°-Umdrehung)',
-    lblMaxScale:'Max. Skala (Obergrenze 90–180, Standard 90)',
+    lblPitch:'Gewindesteigung (mm/Umdr.)',
+    lblMaxScale:'Max. Skala (90–180)',
     hintMaxScale:'Skala 0–90 = 270° (~870 µm). Werte > 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht.',
+    hintCalGroup:'Anti-Backlash gleicht Gewindespiel aus (0.0 = aus). Max. Skala erst > 90 nach Handprüfung erhöhen.',
+    btnSaveCalGroup:'Speichern',
+    calGroupSaved:'Einstellungen gespeichert',
     lblCalZeroTitle:'Nullpunkt-Kalibrierung (CAL 0)',
     lblCalZeroDesc:'Setzt die aktuelle physische Position im NVS auf 0.0. Encoder-Stand:',
     lblCalibrated:'Kalibriert:',
@@ -272,6 +282,8 @@ const I18N = {
     btnSaveMech:'Mechanik speichern',
     secDisplayPrev:'Display & Live-Vorschau',
     btnLoadFb:'Live-Screenshot laden',
+    fbPlaceholderTitle:'Live-Vorschau',
+    fbPlaceholderSub:'Tippe auf "Live-Screenshot laden"',
     loading:'Lade...',
     hintScreenSwitch:'Screen direkt am CrowPanel wechseln & laden:',
     scrCal:'Kalibrieren',
@@ -294,6 +306,8 @@ const I18N = {
     otaReady:'Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.',
     otaManualHeader:'Manueller Fallback (lokale Datei)',
     lblOtaFile:'Firmware-Datei',
+    btnChooseBin:'.bin-Datei wählen',
+    noFileSelected:'Keine Datei gewählt',
     btnOtaUpload:'Lokale .bin installieren',
     secWifiDiag:'WLAN & System-Diagnose',
     lblWifiCreds:'WLAN-Zugangsdaten',
@@ -307,7 +321,7 @@ const I18N = {
     lblBeanName:'Bohnenname',
     phBeanName:'z. B. Hausmischung',
     lblGrindSetting:'Mahlgrad',
-    btnUseCurrentDial:'Aktuellen Dial übernehmen',
+    btnUseCurrentDial:'Aktuellen Wert',
     lblNote:'Notiz (optional)',
     phNote:'z. B. Dunkel / 18g in -> 32g out',
     lblLinkedGm:'Verknüpftes GaggiMate-Profil',
@@ -452,6 +466,11 @@ function applyLanguage(lang){
     el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
   });
   lastChartKey = '';
+  const fInp = document.getElementById('otaFile');
+  if(fInp && (!fInp.files || !fInp.files[0])){
+    const fn = document.getElementById('otaFileName');
+    if(fn) fn.textContent = t('noFileSelected');
+  }
   updateDialUI(state.dialTarget, state.dialCurrent);
   renderProfiles();
   renderStatusTexts();
@@ -748,6 +767,39 @@ async function saveBacklash(){
       toast(t('backlashSaved', {v: bl.toFixed(1)}));
     } else toast(t('saveErr'));
   }catch(e){ toast(t('connErr')); }
+}
+
+async function saveMotorCalGroup(){
+  const btn = document.getElementById('btnSaveCalGroup');
+  if(btn) btn.disabled = true;
+  try{
+    const blRes = await api('/api/motor/backlash', {backlash: String(document.getElementById('backlashUnits').value), json:'1'});
+    const pRes = await api('/api/cal/pitch', {pitchMm: String(document.getElementById('pitchMm').value), json:'1'});
+    const mRes = await api('/api/cal/max-scale', {maxSetting: String(document.getElementById('maxScale').value), json:'1'});
+    if(blRes.ok && pRes.ok && mRes.ok){
+      state.backlashUnits = Number(blRes.backlashUnits ?? 0.8);
+      state.threadPitchMm = Number(pRes.threadPitchMm) || 0.75;
+      state.maxSetting = Number(mRes.maxSetting) || 90;
+      document.getElementById('backlashUnits').value = state.backlashUnits.toFixed(1);
+      document.getElementById('pitchMm').value = state.threadPitchMm.toFixed(2);
+      document.getElementById('maxScale').value = String(Math.round(state.maxSetting));
+      document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
+      updateScaleControls(state.maxSetting);
+      updateDialUI(state.dialTarget, state.dialCurrent);
+      toast(t('calGroupSaved'));
+      refreshStatus();
+    } else {
+      toast(t('saveErr'));
+    }
+  }catch(e){ toast(t('connErr')); }
+  finally{ if(btn) btn.disabled = false; }
+}
+
+function onOtaFileChange(inp){
+  const el = document.getElementById('otaFileName');
+  if(!el) return;
+  const f = inp && inp.files && inp.files[0];
+  el.textContent = f ? `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)` : t('noFileSelected');
 }
 
 function updateMechRatioPreview(){
@@ -1146,6 +1198,8 @@ async function loadScreenPreview(screenName){
       }
     }
     ctx.putImageData(img, 0, 0);
+    const ph = document.getElementById('fbPlaceholder');
+    if(ph) ph.style.display = 'none';
     if(screenName) refreshStatus();
   } catch(e){
     toast(t('shotErr'));

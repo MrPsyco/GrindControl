@@ -21,12 +21,18 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 .brand{font-size:1.25rem;font-weight:800;letter-spacing:.2px;display:flex;align-items:baseline;gap:8px}
 .brand span{color:var(--accent)}
 .brand small{font-size:.76rem;color:var(--muted);font-weight:600}
-.badges{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--card2);border:1px solid var(--border);color:var(--text)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media(max-width:560px){
+  header{gap:8px}
+  .badges{width:100%;justify-content:flex-start}
+  .pill{padding:4px 9px;font-size:.76rem}
+}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--card2);border:1px solid var(--border);color:var(--text);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .dot.ok{background:var(--green)}.dot.warn{background:var(--warn)}.dot.err{background:var(--red)}.dot.cyan{background:var(--accent)}
+#btnLangToggle{border-color:rgba(44,164,246,.45);color:var(--accent2);min-width:40px;padding:5px 9px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:5px}
-.tabbtn{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 8px;border-radius:10px;border:none;background:transparent;color:var(--muted);font-size:.88rem;font-weight:700;cursor:pointer;transition:all .15s}
+.tabbtn{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 8px;border-radius:10px;border:none;background:transparent;color:var(--muted);font-size:.88rem;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap}
 .tabbtn svg{width:17px;height:17px;flex:none}
 .tabbtn.on{background:var(--accent);color:#06121d}
 .tabpanel{display:none;gap:12px}.tabpanel.on{display:grid}
@@ -42,20 +48,26 @@ h2{margin:0;font-size:1.02rem;color:var(--accent)}
 .dial-method{font-size:.82rem;font-weight:700;margin-top:2px}
 .dial-actual{font-size:.7rem;color:var(--green);margin-top:2px;min-height:14px}
 .controls{width:100%;display:grid;gap:10px}
-input[type=range]{width:100%;accent-color:var(--accent);height:26px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--accent);height:26px;cursor:pointer;margin:0}
 .step-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .step-row button{min-height:40px;padding:8px 6px}
+.go-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.go-row button{min-width:96px}
 .inline-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text],input[type=number],input[type=password],input[type=file],select{
-  width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:.93rem
+input[type=text],input[type=number],input[type=password],select{
+  width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:.93rem;transition:border-color .15s,box-shadow .15s
+}
+input[type=text]:focus,input[type=number]:focus,input[type=password]:focus,select:focus{
+  border-color:var(--accent);box-shadow:0 0 0 2px rgba(44,164,246,.22);outline:none
 }
 button{
   border:none;border-radius:10px;padding:9px 14px;font-size:.88rem;font-weight:700;cursor:pointer;
-  background:var(--accent);color:#08131e;transition:opacity .15s,background .15s
+  background:var(--accent);color:#08131e;transition:opacity .15s,background .15s,border-color .15s;white-space:nowrap
 }
-button:hover{opacity:.92}
-button:disabled{opacity:.5;cursor:wait}
+button:hover:not(:disabled){opacity:.92}
+button:disabled{background:#1e334a;color:#7ca2c4;border:1px solid #28425e;opacity:.75;cursor:not-allowed}
 .btn-sec{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-sec:disabled{background:#182334;color:#64748b;border-color:#243247;opacity:.75;cursor:not-allowed}
 .btn-danger{background:var(--red);color:#fff}
 .btn-danger-out{background:transparent;color:var(--red);border:1px solid rgba(246,44,44,.55)}
 .btn-sm{padding:6px 10px;font-size:.8rem;border-radius:8px}
@@ -72,8 +84,21 @@ button:disabled{opacity:.5;cursor:wait}
 .pright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .pgrind{font-size:1.3rem;font-weight:800;color:var(--accent);min-width:44px;text-align:right;margin-right:4px}
 .field{margin-bottom:10px}.field label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+.cal-block{padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);display:grid;gap:8px}
+.cal-block-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem}
+.cal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:540px){.cal-grid{grid-template-columns:1fr}}
 .mech-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(max-width:520px){.mech-grid{grid-template-columns:1fr}}
+.gm-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:stretch}
+@media(max-width:520px){
+  .gm-row{grid-template-columns:1fr 1fr}
+  .gm-row input{grid-column:1 / -1}
+}
+.wifi-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:stretch}
+@media(max-width:520px){.wifi-row{grid-template-columns:1fr}}
+.repo-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.modal-dial-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);cursor:pointer}
 .sw-txt{font-size:.88rem}.sw-txt small{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
 .sw{position:relative;width:44px;height:25px;flex:none}
@@ -86,7 +111,7 @@ button:disabled{opacity:.5;cursor:wait}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{background:var(--card2);color:var(--text);border:1px solid var(--border);padding:7px 8px;font-size:.81rem}
 .seg button.active{background:var(--accent);color:#08131e;border-color:var(--accent)}
-.method-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.method-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
 .mtag{font-size:.74rem;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--border);color:var(--muted);font-weight:600}
 .mtag.on{background:#152a3f;border-color:var(--accent);color:var(--accent2)}
 .gtable{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
@@ -97,18 +122,28 @@ details summary{cursor:pointer;font-weight:700;color:var(--accent);list-style:no
 details summary::-webkit-details-marker{display:none}
 .prev-grid{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center}
 @media(max-width:560px){.prev-grid{grid-template-columns:1fr;justify-items:center}}
-#fbCanvas{width:216px;height:216px;border-radius:50%;background:#000;border:2px solid var(--border);display:block}
-.scr-btns{display:flex;flex-wrap:wrap;gap:6px}
+.fb-wrap{position:relative;width:216px;height:216px;border-radius:50%;overflow:hidden;border:2px solid var(--border);background:radial-gradient(circle at 50% 35%,#132033 0%,#070b12 100%);flex:none}
+#fbCanvas{width:100%;height:100%;display:block;border:none;border-radius:0;background:transparent}
+.fb-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;color:var(--muted);font-size:.78rem;pointer-events:none}
+.fb-placeholder svg{width:32px;height:32px;opacity:.6;color:var(--accent)}
+.fb-placeholder b{color:var(--text);font-size:.84rem;font-weight:700}
+.scr-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}
 .diag-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 @media(max-width:500px){.diag-grid{grid-template-columns:repeat(2,1fr)}}
 .diag-box{padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid var(--border)}
 .diag-box small{display:block;font-size:.72rem;color:var(--muted)}
 .diag-box b{font-size:.88rem}
-.prog-wrap{width:100%;height:10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);overflow:hidden;display:none}
+.prog-wrap{width:100%;height:10px;border-radius:999px;background:#0f172a;border:1px solid var(--border);overflow:hidden;display:none}
 .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .15s}
-.ota-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.ota-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:end}
 @media(max-width:560px){.ota-grid{grid-template-columns:1fr}}
+.ota-box{padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);display:grid;gap:8px}
 .ota-divider{border-top:1px solid var(--border);padding-top:10px;margin-top:4px;font-size:.78rem;color:var(--muted);font-weight:700}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file-picker{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:var(--card2);border:1px dashed var(--border);cursor:pointer;transition:border-color .15s}
+.file-picker:hover{border-color:var(--accent)}
+.file-btn{padding:6px 11px;border-radius:8px;background:#1a2d44;color:var(--accent2);border:1px solid #2b4b6e;font-size:.8rem;font-weight:700;white-space:nowrap;flex:none}
+.file-name{font-size:.83rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pill.upd{border-color:var(--green);color:var(--green)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-bg.open{display:flex}
@@ -182,8 +217,8 @@ details summary::-webkit-details-marker{display:none}
             <button class="btn-sec" onclick="nudge(0.1)">+0.1</button>
             <button class="btn-sec" onclick="nudge(1.0)">+1.0</button>
           </div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="manualGrind" min="0" max="90" step="0.1" value="14.0" style="max-width:120px" onkeydown="if(event.key==='Enter')moveTo(this.value)">
+          <div class="go-row">
+            <input type="number" id="manualGrind" min="0" max="90" step="0.1" value="14.0" onkeydown="if(event.key==='Enter')moveTo(this.value)">
             <button onclick="moveTo(document.getElementById('manualGrind').value)" data-i18n="btnGo">Go</button>
           </div>
           <div class="bean-bar">
@@ -253,36 +288,33 @@ details summary::-webkit-details-marker{display:none}
             <span class="sw-track"></span>
           </div>
         </label>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="motorSpeed"><span data-i18n="lblMotorSpeed">Motor Speed (1–40, default 10):</span> <b id="motorSpeedVal">10</b></label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" style="flex:1" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
-            <button class="btn-sec" onclick="saveMotorSpeed()" data-i18n="btnSave">Save</button>
+        <div class="cal-block">
+          <div class="cal-block-head">
+            <label for="motorSpeed" style="font-weight:700" data-i18n="lblMotorSpeed">Motor Speed (1–40)</label>
+            <span class="pill" id="motorSpeedVal">10</span>
           </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintMotorSpeed">Lower values are quieter with more torque on the burr thread (recommended 8–15).</div>
+          <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
+          <div class="hint" data-i18n="hintMotorSpeed">Lower values are quieter with more torque on the burr thread (recommended 8–15).</div>
         </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="backlashUnits" data-i18n="lblBacklash">Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8" style="max-width:120px">
-            <button class="btn-sec" onclick="saveBacklash()" data-i18n="btnSave">Save</button>
+        <div class="cal-block">
+          <div class="cal-grid">
+            <div class="field" style="margin-bottom:0">
+              <label for="backlashUnits" data-i18n="lblBacklash">Anti-Backlash (0.0–3.0)</label>
+              <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="pitchMm" data-i18n="lblPitch">Thread Pitch (mm/rev)</label>
+              <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="maxScale" data-i18n="lblMaxScale">Max. Scale (90–180)</label>
+              <input type="number" id="maxScale" min="90" max="180" step="5" value="90">
+            </div>
           </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintBacklash">Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).</div>
-        </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="pitchMm" data-i18n="lblPitch">Thread Pitch (mm per 360° revolution)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
-            <button class="btn-sec" onclick="savePitch()" data-i18n="btnSave">Save</button>
+          <div class="inline-row" style="justify-content:space-between">
+            <div class="hint" style="flex:1;min-width:200px" data-i18n="hintCalGroup">Anti-backlash takes up thread play (0.0 = off). Only raise Max. Scale above 90 after checking travel by hand.</div>
+            <button class="btn-sec" id="btnSaveCalGroup" onclick="saveMotorCalGroup()" data-i18n="btnSaveCalGroup">Save settings</button>
           </div>
-        </div>
-        <div>
-          <div class="field" style="margin-bottom:4px"><label for="maxScale" data-i18n="lblMaxScale">Max. Scale (upper limit 90–180, default 90)</label></div>
-          <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
-            <button class="btn-sec" onclick="saveMaxScale()" data-i18n="btnSave">Save</button>
-          </div>
-          <div class="hint" style="margin-top:4px" data-i18n="hintMaxScale">Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
           <div style="font-weight:700;font-size:.92rem;margin-bottom:4px" data-i18n="lblCalZeroTitle">Zero Point Calibration (CAL 0)</div>
@@ -332,7 +364,14 @@ details summary::-webkit-details-marker{display:none}
       <details id="detDisplayPrev">
         <summary><span data-i18n="secDisplayPrev">Display &amp; Live Preview</span><span class="inline-row" style="gap:8px"><span class="pill" id="dispStatusPill">Active · 80 %</span><span>&#9662;</span></span></summary>
         <div class="prev-grid" style="margin-top:12px">
-          <canvas id="fbCanvas" width="480" height="480"></canvas>
+          <div class="fb-wrap">
+            <canvas id="fbCanvas" width="480" height="480"></canvas>
+            <div class="fb-placeholder" id="fbPlaceholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a3.5 3.5 0 0 1 5 0"/><circle cx="12" cy="14" r="1.2"/></svg>
+              <b data-i18n="fbPlaceholderTitle">Live Preview</b>
+              <span data-i18n="fbPlaceholderSub">Tap "Load live screenshot"</span>
+            </div>
+          </div>
           <div style="display:grid;gap:10px;width:100%">
             <div class="inline-row">
               <button id="btnLoadFb" onclick="loadScreenPreview()" data-i18n="btnLoadFb">Load live screenshot</button>
@@ -360,7 +399,7 @@ details summary::-webkit-details-marker{display:none}
           <div class="hint" id="gmStatusLine" style="margin-bottom:10px">Status: -</div>
           <div class="field">
             <label for="gmHost" data-i18n="lblGmHost">GaggiMate IP / Hostname</label>
-            <div class="inline-row" style="flex-wrap:nowrap">
+            <div class="gm-row">
               <input type="text" id="gmHost" placeholder="e.g. gaggimate.local" data-i18n-ph="phGmHost">
               <button onclick="saveGmHost()" data-i18n="btnConnect">Connect</button>
               <button class="btn-sec" id="btnDiscover" onclick="discoverGm()" data-i18n="btnDiscover">Discover</button>
@@ -394,7 +433,7 @@ details summary::-webkit-details-marker{display:none}
             </div>
             <div class="field" style="margin-bottom:0">
               <label for="otaRepo"><span data-i18n="lblOtaRepo">GitHub Repository</span> (<code>owner/repo</code>)</label>
-              <div class="inline-row" style="flex-wrap:nowrap">
+              <div class="repo-row">
                 <input type="text" id="otaRepo" placeholder="MrPsyco/GrindControl">
                 <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()" data-i18n="btnSave">Save</button>
               </div>
@@ -404,13 +443,21 @@ details summary::-webkit-details-marker{display:none}
             <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()" data-i18n="btnOtaCheck">Check for updates</button>
             <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled data-i18n="btnOtaInstall">Install update</button>
           </div>
-          <div class="hint" id="otaGithubInfo" data-i18n="otaInfoInit">Select a channel and check for updates.</div>
-          <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
-          <span class="hint" id="otaStatus" data-i18n="otaReady">Ready · Current position is saved to NVS before every update.</span>
+          <div class="ota-box">
+            <div class="hint" id="otaGithubInfo" data-i18n="otaInfoInit">Select a channel and check for updates.</div>
+            <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
+            <span class="hint" id="otaStatus" data-i18n="otaReady">Ready · Current position is saved to NVS before every update.</span>
+          </div>
           <div class="ota-divider" data-i18n="otaManualHeader">Manual fallback (local file)</div>
           <div class="field" style="margin-bottom:0">
             <label for="otaFile"><span data-i18n="lblOtaFile">Firmware file</span> (<code>firmware.bin</code>)</label>
-            <input type="file" id="otaFile" accept=".bin">
+            <div style="position:relative">
+              <input type="file" id="otaFile" accept=".bin" class="sr-file" onchange="onOtaFileChange(this)">
+              <label for="otaFile" class="file-picker">
+                <span class="file-btn" data-i18n="btnChooseBin">Choose .bin file</span>
+                <span class="file-name" id="otaFileName" data-i18n="noFileSelected">No file selected</span>
+              </label>
+            </div>
           </div>
           <div class="inline-row">
             <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()" data-i18n="btnOtaUpload">Install local .bin</button>
@@ -425,7 +472,7 @@ details summary::-webkit-details-marker{display:none}
         <div style="margin-top:12px">
           <div class="hint" id="wifiStatusLine" style="margin-bottom:10px">Status: -</div>
           <div style="font-weight:700;font-size:.9rem;margin-bottom:6px" data-i18n="lblWifiCreds">WiFi credentials</div>
-          <div class="inline-row" style="flex-wrap:nowrap">
+          <div class="wifi-row">
             <input type="text" id="wifiSsid" placeholder="WiFi SSID" data-i18n-ph="phWifiSsid">
             <input type="password" id="wifiPass" placeholder="New password" data-i18n-ph="phWifiPass">
             <button class="btn-sec" onclick="saveWifi()" data-i18n="btnSave">Save</button>
@@ -458,9 +505,9 @@ details summary::-webkit-details-marker{display:none}
       </div>
       <div class="field">
         <label for="fGrind"><span data-i18n="lblGrindSetting">Grind setting</span> (0.0 – <span id="modalMaxScale">90</span>.0)</label>
-        <div class="inline-row" style="flex-wrap:nowrap">
+        <div class="modal-dial-row">
           <input type="number" id="fGrind" min="0" max="90" step="0.1" required>
-          <button type="button" class="btn-sec btn-sm" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)" data-i18n="btnUseCurrentDial">Use current dial</button>
+          <button type="button" class="btn-sec btn-sm" id="btnUseCurrentDial" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)" data-i18n="btnUseCurrentDial">Use current</button>
         </div>
       </div>
       <div class="field">
@@ -540,13 +587,16 @@ const I18N = {
     secMotorCal:'Motor & Calibration',
     lblHoldTitle:'Auto-Hold (holding torque for 3 min)',
     lblHoldDesc:'Releases automatically in standby; disabled = freewheel',
-    lblMotorSpeed:'Motor Speed (1–40, default 10):',
-    hintMotorSpeed:'Lower values are quieter with more torque on the burr thread (recommended 8–15).',
-    lblBacklash:'Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)',
+    lblMotorSpeed:'Motor Speed (1–40)',
+    hintMotorSpeed:'Lower values are quieter with more torque on the burr thread (recommended 8–15). Saves automatically on release.',
+    lblBacklash:'Anti-Backlash (0.0–3.0)',
     hintBacklash:'Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).',
-    lblPitch:'Thread Pitch (mm per 360° revolution)',
-    lblMaxScale:'Max. Scale (upper limit 90–180, default 90)',
+    lblPitch:'Thread Pitch (mm/rev)',
+    lblMaxScale:'Max. Scale (90–180)',
     hintMaxScale:'Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.',
+    hintCalGroup:'Anti-backlash takes up thread play (0.0 = off). Only raise Max. Scale above 90 after checking travel by hand.',
+    btnSaveCalGroup:'Save settings',
+    calGroupSaved:'Settings saved',
     lblCalZeroTitle:'Zero Point Calibration (CAL 0)',
     lblCalZeroDesc:'Stores the current physical position as 0.0 in NVS. Encoder:',
     lblCalibrated:'Calibrated:',
@@ -561,6 +611,8 @@ const I18N = {
     btnSaveMech:'Save mechanics',
     secDisplayPrev:'Display & Live Preview',
     btnLoadFb:'Load live screenshot',
+    fbPlaceholderTitle:'Live Preview',
+    fbPlaceholderSub:'Tap "Load live screenshot"',
     loading:'Loading...',
     hintScreenSwitch:'Switch screen on CrowPanel & capture:',
     scrCal:'Calibrate',
@@ -583,6 +635,8 @@ const I18N = {
     otaReady:'Ready · Current position is saved to NVS before every update.',
     otaManualHeader:'Manual fallback (local file)',
     lblOtaFile:'Firmware file',
+    btnChooseBin:'Choose .bin file',
+    noFileSelected:'No file selected',
     btnOtaUpload:'Install local .bin',
     secWifiDiag:'WiFi & System Diagnostics',
     lblWifiCreds:'WiFi credentials',
@@ -596,7 +650,7 @@ const I18N = {
     lblBeanName:'Bean name',
     phBeanName:'e.g. House Espresso',
     lblGrindSetting:'Grind setting',
-    btnUseCurrentDial:'Use current dial',
+    btnUseCurrentDial:'Use current',
     lblNote:'Note (optional)',
     phNote:'e.g. Dark / 18g in -> 32g out',
     lblLinkedGm:'Linked GaggiMate profile',
@@ -743,13 +797,16 @@ const I18N = {
     secMotorCal:'Motor & Kalibrierung',
     lblHoldTitle:'Auto-Hold (Haltestrom für 3 Min)',
     lblHoldDesc:'Schaltet im Standby automatisch ab; deaktiviert = Freilauf',
-    lblMotorSpeed:'Motor-Geschwindigkeit (1–40, Standard 10):',
-    hintMotorSpeed:'Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).',
-    lblBacklash:'Anti-Backlash (Überfahrt ins Grobe, 0.0–3.0, Standard 0.8)',
+    lblMotorSpeed:'Motor-Geschwindigkeit (1–40)',
+    hintMotorSpeed:'Niedriger = leiser und mehr Drehmoment am Gewinde (Empfehlung 8–15). Speichert beim Loslassen.',
+    lblBacklash:'Anti-Backlash (0.0–3.0)',
     hintBacklash:'Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).',
-    lblPitch:'Gewindesteigung (mm pro 360°-Umdrehung)',
-    lblMaxScale:'Max. Skala (Obergrenze 90–180, Standard 90)',
+    lblPitch:'Gewindesteigung (mm/Umdr.)',
+    lblMaxScale:'Max. Skala (90–180)',
     hintMaxScale:'Skala 0–90 = 270° (~870 µm). Werte > 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht.',
+    hintCalGroup:'Anti-Backlash gleicht Gewindespiel aus (0.0 = aus). Max. Skala erst > 90 nach Handprüfung erhöhen.',
+    btnSaveCalGroup:'Speichern',
+    calGroupSaved:'Einstellungen gespeichert',
     lblCalZeroTitle:'Nullpunkt-Kalibrierung (CAL 0)',
     lblCalZeroDesc:'Setzt die aktuelle physische Position im NVS auf 0.0. Encoder-Stand:',
     lblCalibrated:'Kalibriert:',
@@ -764,6 +821,8 @@ const I18N = {
     btnSaveMech:'Mechanik speichern',
     secDisplayPrev:'Display & Live-Vorschau',
     btnLoadFb:'Live-Screenshot laden',
+    fbPlaceholderTitle:'Live-Vorschau',
+    fbPlaceholderSub:'Tippe auf "Live-Screenshot laden"',
     loading:'Lade...',
     hintScreenSwitch:'Screen direkt am CrowPanel wechseln & laden:',
     scrCal:'Kalibrieren',
@@ -786,6 +845,8 @@ const I18N = {
     otaReady:'Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.',
     otaManualHeader:'Manueller Fallback (lokale Datei)',
     lblOtaFile:'Firmware-Datei',
+    btnChooseBin:'.bin-Datei wählen',
+    noFileSelected:'Keine Datei gewählt',
     btnOtaUpload:'Lokale .bin installieren',
     secWifiDiag:'WLAN & System-Diagnose',
     lblWifiCreds:'WLAN-Zugangsdaten',
@@ -799,7 +860,7 @@ const I18N = {
     lblBeanName:'Bohnenname',
     phBeanName:'z. B. Hausmischung',
     lblGrindSetting:'Mahlgrad',
-    btnUseCurrentDial:'Aktuellen Dial übernehmen',
+    btnUseCurrentDial:'Aktuellen Wert',
     lblNote:'Notiz (optional)',
     phNote:'z. B. Dunkel / 18g in -> 32g out',
     lblLinkedGm:'Verknüpftes GaggiMate-Profil',
@@ -944,6 +1005,11 @@ function applyLanguage(lang){
     el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
   });
   lastChartKey = '';
+  const fInp = document.getElementById('otaFile');
+  if(fInp && (!fInp.files || !fInp.files[0])){
+    const fn = document.getElementById('otaFileName');
+    if(fn) fn.textContent = t('noFileSelected');
+  }
   updateDialUI(state.dialTarget, state.dialCurrent);
   renderProfiles();
   renderStatusTexts();
@@ -1240,6 +1306,39 @@ async function saveBacklash(){
       toast(t('backlashSaved', {v: bl.toFixed(1)}));
     } else toast(t('saveErr'));
   }catch(e){ toast(t('connErr')); }
+}
+
+async function saveMotorCalGroup(){
+  const btn = document.getElementById('btnSaveCalGroup');
+  if(btn) btn.disabled = true;
+  try{
+    const blRes = await api('/api/motor/backlash', {backlash: String(document.getElementById('backlashUnits').value), json:'1'});
+    const pRes = await api('/api/cal/pitch', {pitchMm: String(document.getElementById('pitchMm').value), json:'1'});
+    const mRes = await api('/api/cal/max-scale', {maxSetting: String(document.getElementById('maxScale').value), json:'1'});
+    if(blRes.ok && pRes.ok && mRes.ok){
+      state.backlashUnits = Number(blRes.backlashUnits ?? 0.8);
+      state.threadPitchMm = Number(pRes.threadPitchMm) || 0.75;
+      state.maxSetting = Number(mRes.maxSetting) || 90;
+      document.getElementById('backlashUnits').value = state.backlashUnits.toFixed(1);
+      document.getElementById('pitchMm').value = state.threadPitchMm.toFixed(2);
+      document.getElementById('maxScale').value = String(Math.round(state.maxSetting));
+      document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
+      updateScaleControls(state.maxSetting);
+      updateDialUI(state.dialTarget, state.dialCurrent);
+      toast(t('calGroupSaved'));
+      refreshStatus();
+    } else {
+      toast(t('saveErr'));
+    }
+  }catch(e){ toast(t('connErr')); }
+  finally{ if(btn) btn.disabled = false; }
+}
+
+function onOtaFileChange(inp){
+  const el = document.getElementById('otaFileName');
+  if(!el) return;
+  const f = inp && inp.files && inp.files[0];
+  el.textContent = f ? `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)` : t('noFileSelected');
 }
 
 function updateMechRatioPreview(){
@@ -1638,6 +1737,8 @@ async function loadScreenPreview(screenName){
       }
     }
     ctx.putImageData(img, 0, 0);
+    const ph = document.getElementById('fbPlaceholder');
+    if(ph) ph.style.display = 'none';
     if(screenName) refreshStatus();
   } catch(e){
     toast(t('shotErr'));
