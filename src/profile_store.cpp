@@ -72,9 +72,9 @@ void saveToNvs() {
 
 void seedDefaults() {
   gProfiles.clear();
-  gProfiles.push_back({"b1", "Kimbo Espresso", 14.0f, "Espresso", ""});
-  gProfiles.push_back({"b2", "Hausmischung", 16.5f, "Lungo", ""});
-  gProfiles.push_back({"b3", "Filter Bohne", 55.0f, "Filter", ""});
+  gProfiles.push_back({"b1", "House Espresso", 14.0f, "Espresso", ""});
+  gProfiles.push_back({"b2", "Medium Roast", 16.5f, "Lungo", ""});
+  gProfiles.push_back({"b3", "Filter Roast", 55.0f, "Filter", ""});
   gActiveIndex = 0;
   gNextIdNum = 4;
   saveToNvs();

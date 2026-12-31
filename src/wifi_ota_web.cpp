@@ -178,6 +178,7 @@ void startWebServer() {
     doc["invertDir"] = Servo42C::isMotorDirInverted();
     doc["brewMethod"] = UiCf64v::getPrimaryBrewMethod(UiCf64v::getDialTarget());
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
+    doc["language"] = UiCf64v::getLanguageCode();
 
     const GithubOta::Status otaSt = GithubOta::getStatus();
     doc["otaChannel"] = otaSt.channel;
@@ -393,6 +394,29 @@ void startWebServer() {
     JsonDocument doc;
     doc["ok"] = true;
     doc["displayMode"] = static_cast<int>(UiCf64v::getPrimaryDisplayMode());
+    String out;
+    serializeJson(doc, out);
+    gServer.send(200, "application/json", out);
+  });
+
+  gServer.on("/api/display/language", HTTP_POST, []() {
+    String lang = gServer.arg("lang");
+    lang.trim();
+    lang.toLowerCase();
+    UiCf64v::UiLanguage parsed = UiCf64v::UiLanguage::EN;
+    if (lang == "en") {
+      parsed = UiCf64v::UiLanguage::EN;
+    } else if (lang == "de") {
+      parsed = UiCf64v::UiLanguage::DE;
+    } else {
+      gServer.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid_language\"}");
+      return;
+    }
+    UiCf64v::setLanguage(parsed, true);
+
+    JsonDocument doc;
+    doc["ok"] = true;
+    doc["language"] = UiCf64v::getLanguageCode();
     String out;
     serializeJson(doc, out);
     gServer.send(200, "application/json", out);

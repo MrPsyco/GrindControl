@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grind Control Web Flasher</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root{
+  --bg:#0f172a;--card:#162033;--card2:#1e293b;--border:#2c3a50;
+  --accent:#2ca4f6;--green:#1ffba3;--warn:#fbbe23;--text:#fafafa;--muted:#94a3b8;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:28px 16px 56px;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;
+}
+.wrap{max-width:680px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:1.55rem;font-weight:800;letter-spacing:.2px}
+.brand span{color:var(--accent)}
+.sub{color:var(--muted);font-size:.94rem;margin:6px 0 0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  font-size:.78rem;font-weight:700;background:var(--card2);border:1px solid var(--border);color:var(--muted);
+}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media(max-width:480px){.seg{grid-template-columns:1fr}}
+.ch-btn{
+  display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);color:var(--text);text-align:left;
+  transition:border-color .15s,background .15s;
+}
+.ch-btn.on{border-color:var(--accent);background:#152a3f}
+.ch-btn b{font-size:.95rem}
+.ch-btn small{color:var(--muted);font-size:.78rem}
+.meta{
+  margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card2);
+  border:1px solid var(--border);font-size:.86rem;display:grid;gap:4px;
+}
+.meta code{color:var(--green);word-break:break-all;font-size:.8rem}
+.flash-box{
+  margin-top:16px;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;
+}
+esp-web-install-button{
+  --esp-tools-button-color:#2ca4f6;
+  --esp-tools-button-text-color:#06121d;
+}
+.flash-note{font-size:.82rem;color:var(--muted);max-width:360px}
+ol{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:.93rem}
+code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:.86rem}
+.warn{
+  margin-top:12px;padding:10px 12px;border-radius:10px;background:#261f0b;
+  border:1px solid #6b5314;color:#fde68a;font-size:.83rem;
+}
+footer{text-align:center;font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <header>
+      <div>
+        <div class="brand">Grind <span>Control</span> Web Flasher</div>
+        <p class="sub">Install firmware directly on the Elecrow CrowPanel 2.1&quot; Rotary (ESP32-S3) from your browser.</p>
+      </div>
+      <a class="pill" href="https://github.com/MrPsyco/GrindControl" target="_blank" rel="noopener">GitHub Repo</a>
+    </header>
+
+    <div class="seg" role="radiogroup" aria-label="Firmware channel">
+      <button type="button" class="ch-btn on" id="btnStable" onclick="selectChannel('stable')">
+        <b>Stable (Recommended)</b>
+        <small>Tested tagged releases</small>
+      </button>
+      <button type="button" class="ch-btn" id="btnNightly" onclick="selectChannel('nightly')">
+        <b>Nightly (Development)</b>
+        <small>Latest automated build from main</small>
+      </button>
+    </div>
+
+    <div class="meta" id="chMeta">
+      <div>Loading release metadata...</div>
+    </div>
+
+    <div class="flash-box">
+      <esp-web-install-button id="installer" manifest="manifest-stable.json"></esp-web-install-button>
+      <div class="flash-note">Requires desktop Chrome or Edge with Web Serial support over USB-C. Hold no buttons needed on most boards.</div>
+    </div>
+
+    <div class="warn">
+      Wait until you have configured your MKS SERVO42C (<code>CR_UART</code>, <code>38400</code>, <code>MStep=16</code>, calibrated) and tested travel direction before attaching the belt to your grinder.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0;font-size:1.05rem;color:var(--accent)">First-Time Setup</h2>
+    <ol>
+      <li>Connect the CrowPanel 2.1&quot; Rotary to your PC with a data-capable USB-C cable.</li>
+      <li>Select <strong>Stable</strong> (or <strong>Nightly</strong>) above, click <strong>Connect</strong>, choose the serial port, and install.</li>
+      <li>After reboot, join the WiFi network <code>GrindControl-Setup</code> from your phone or laptop and enter your home WiFi credentials.</li>
+      <li>Open <code>http://grindcontrol.local</code> (or scan the QR code under Setup &rarr; WebUI on the display) to configure grinder mechanics, bean profiles, and GaggiMate sync.</li>
+    </ol>
+  </div>
+
+  <footer>
+    Firmware licensed under GPL-3.0 &middot; Future updates can be pulled directly over HTTPS from the Web-UI.
+  </footer>
+</div>
+
+<script>
+const MANIFESTS = {
+  stable: 'manifest-stable.json',
+  nightly: 'manifest-nightly.json'
+};
+const channelInfo = {};
+
+function esc(s){
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderMeta(ch){
+  const el = document.getElementById('chMeta');
+  const d = channelInfo[ch];
+  if(!d){
+    el.innerHTML = `<div>No published <b>${esc(ch)}</b> web-flasher image found yet.</div>`;
+    return;
+  }
+  const mb = d.size ? (Number(d.size) / (1024 * 1024)).toFixed(2) + ' MB' : '-';
+  const dt = d.built_at ? String(d.built_at).replace('T', ' ').replace('Z', ' UTC') : '-';
+  const notes = d.notes ? `<div><b>Notes:</b> ${esc(d.notes)}</div>` : '';
+  const sha = d.sha256 ? `<div><b>SHA-256:</b> <code>${esc(d.sha256)}</code></div>` : '';
+  el.innerHTML = `<div><b>Version:</b> ${esc(d.version || '-')} &middot; <b>Built:</b> ${esc(dt)} &middot; <b>Size:</b> ${esc(mb)}</div>${notes}${sha}`;
+}
+
+function selectChannel(ch){
+  const key = (ch === 'nightly') ? 'nightly' : 'stable';
+  document.getElementById('btnStable').classList.toggle('on', key === 'stable');
+  document.getElementById('btnNightly').classList.toggle('on', key === 'nightly');
+  document.getElementById('installer').setAttribute('manifest', MANIFESTS[key]);
+  renderMeta(key);
+}
+
+async function loadInfo(ch){
+  try{
+    const r = await fetch(`${ch}/info.json`, {cache: 'no-store'});
+    if(r.ok) channelInfo[ch] = await r.json();
+  }catch(e){}
+  const active = document.getElementById('btnNightly').classList.contains('on') ? 'nightly' : 'stable';
+  if(active === ch) renderMeta(ch);
+}
+
+loadInfo('stable');
+loadInfo('nightly');
+</script>
+</body>
+</html>

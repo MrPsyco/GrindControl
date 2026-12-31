@@ -151,7 +151,7 @@ class TestWebUiGenerator(unittest.TestCase):
 
         # Verify all expected DOM IDs exist
         required_ids = [
-            "hdrModeTag", "dialSlider", "manualGrind", "methodTags", "grindTableBody",
+            "hdrModeTag", "btnLangToggle", "dialSlider", "manualGrind", "methodTags", "grindTableBody",
             "profileList", "modalBg", "btnModalDelete",
             "motorSpeed", "backlashUnits", "pitchMm", "maxScale",
             "detMech", "mechRingTeeth", "mechPulleyTeeth", "mechUnitsPerRev", "chkInvertDir", "mechRatioPill", "btnSaveMech",
@@ -159,20 +159,37 @@ class TestWebUiGenerator(unittest.TestCase):
             "detOta", "fwVerPill", "otaChannel", "otaRepo", "btnSaveOtaRepo",
             "btnOtaCheck", "btnOtaGithubInstall", "otaGithubInfo",
             "otaFile", "btnOtaUpload", "otaProg", "otaFill", "otaStatus",
-            "diagIp", "diagUptime", "diagHeap", "diagDesync", "diagEofs", "diagGm",
+            "detWifiDiag", "diagIp", "diagUptime", "diagHeap", "diagDesync", "diagEofs", "diagGm",
         ]
         for dom_id in required_ids:
             self.assertIn(f'id="{dom_id}"', html, f"Missing id={dom_id}")
 
+        # Verify English default and DE/EN I18N key parity
+        self.assertIn('<html lang="en">', html)
+        js_match = re.search(r"<script>(.*)</script>", html, flags=re.DOTALL)
+        self.assertIsNotNone(js_match, "script block missing")
+        js = js_match.group(1)
+        i18n_match = re.search(r"const I18N = \{\s*en:\s*\{(.*?)\n  \},\s*de:\s*\{(.*?)\n  \}\s*\};", js, flags=re.DOTALL)
+        self.assertIsNotNone(i18n_match, "I18N en/de blocks missing")
+        en_keys = set(re.findall(r"^\s*([A-Za-z0-9_]+)\s*:", i18n_match.group(1), flags=re.MULTILINE))
+        de_keys = set(re.findall(r"^\s*([A-Za-z0-9_]+)\s*:", i18n_match.group(2), flags=re.MULTILINE))
+        self.assertGreater(len(en_keys), 100, "I18N dictionary unexpectedly small")
+        self.assertEqual(en_keys, de_keys, f"I18N mismatch: en-de={en_keys - de_keys}, de-en={de_keys - en_keys}")
+
+        # Ensure every data-i18n* attribute references a valid I18N key
+        for attr in ("data-i18n", "data-i18n-ph", "data-i18n-title", "data-i18n-aria"):
+            for key in re.findall(rf'{attr}="([^"]+)"', html_no_js):
+                self.assertIn(key, en_keys, f"Missing I18N key '{key}' for {attr}")
+
         # Verify Settings card ordering
         tab_settings = html[html.index('id="tab-settings"'):]
         order_markers = [
-            "Motor &amp; Kalibrierung",
+            "Motor &amp; Calibration",
             'id="detMech"',
             'id="detDisplayPrev"',
             'id="detGmConn"',
             'id="detOta"',
-            "WLAN &amp; System-Diagnose",
+            'id="detWifiDiag"',
         ]
         positions = [tab_settings.index(marker) for marker in order_markers]
         self.assertEqual(positions, sorted(positions), f"Settings card order mismatch: {positions}")
@@ -259,18 +276,41 @@ class TestFirmwareConfigVersion(unittest.TestCase):
         m = re.search(r'#define\s+GRINDCONTROL_FW_VERSION\s+"v(\d+)\.(\d+)\.(\d+)"', cfg)
         self.assertIsNotNone(m, "GRINDCONTROL_FW_VERSION macro missing")
         self.assertEqual(int(m.group(1)), 0, "Firmware major version must remain < 1.0 until approved")
-        self.assertIn('GRINDCONTROL_FW_VERSION "v0.9.7"', cfg)
+        self.assertIn('GRINDCONTROL_FW_VERSION "v0.9.8"', cfg)
+        self.assertIn('DEFAULT_GAGGIMATE_HOST = "gaggimate.local"', cfg)
+        self.assertNotIn("192.168.", cfg)
         self.assertIn('DEFAULT_GITHUB_REPO = "MrPsyco/GrindControl"', cfg)
         self.assertIn('DEFAULT_OTA_CHANNEL = "stable"', cfg)
         self.assertIn('MDNS_HOSTNAME = "grindcontrol"', cfg)
         self.assertIn('SETUP_AP_SSID = "GrindControl-Setup"', cfg)
+
+        pio_path = os.path.join(ROOT, "platformio.ini")
+        with open(pio_path, "r", encoding="utf-8") as f:
+            pio = f.read()
+        self.assertNotIn("192.168.", pio)
+        self.assertNotIn("COM3", pio)
+
+        lic_path = os.path.join(ROOT, "LICENSE")
+        self.assertTrue(os.path.isfile(lic_path), "LICENSE missing")
+        with open(lic_path, "r", encoding="utf-8") as f:
+            self.assertIn("GNU GENERAL PUBLIC LICENSE", f.read())
+
+        wf_page = os.path.join(ROOT, "webflasher", "index.html")
+        self.assertTrue(os.path.isfile(wf_page), "webflasher/index.html missing")
+        with open(wf_page, "r", encoding="utf-8") as f:
+            wf_html = f.read()
+        for expected in ["esp-web-tools", "manifest-stable.json", "manifest-nightly.json"]:
+            self.assertIn(expected, wf_html)
 
     def test_github_release_workflow_and_ota_security(self):
         wf_path = os.path.join(ROOT, ".github", "workflows", "release.yml")
         self.assertTrue(os.path.isfile(wf_path), "GitHub Actions workflow missing")
         with open(wf_path, "r", encoding="utf-8") as f:
             wf = f.read()
-        for expected in ["manifest.json", "sha256", "stable", "nightly", "GRINDCONTROL_FW_VERSION"]:
+        for expected in [
+            "manifest.json", "sha256", "stable", "nightly", "GRINDCONTROL_FW_VERSION",
+            "merge_factory_bin.py", "firmware-factory.bin", "gh-pages",
+        ]:
             self.assertIn(expected, wf)
 
         ota_cpp = os.path.join(ROOT, "src", "github_ota.cpp")

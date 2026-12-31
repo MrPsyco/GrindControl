@@ -65,7 +65,7 @@ jobs:
           with open("include/config.h", "r", encoding="utf-8") as f:
               cfg = f.read()
           m = re.search(r'#define\s+GRINDCONTROL_FW_VERSION\s+"([^"]+)"', cfg)
-          base_ver = m.group(1) if m else "v0.9.6"
+          base_ver = m.group(1) if m else "v0.9.8"
 
           if ref.startswith("refs/tags/v"):
               channel = "stable"
@@ -103,7 +103,10 @@ jobs:
       - name: Build CrowPanel firmware
         run: pio run -e crowpanel_21_s3
 
-      - name: Package firmware and manifest.json
+      - name: Merge factory binary for browser Web Flasher
+        run: python scripts/merge_factory_bin.py --out dist/firmware-factory.bin
+
+      - name: Package firmware and manifests
         shell: python
         run: |
           import hashlib
@@ -116,28 +119,70 @@ jobs:
           dst_bin = "dist/firmware.bin"
           shutil.copy2(src_bin, dst_bin)
 
-          h = hashlib.sha256()
-          with open(dst_bin, "rb") as f:
-              for chunk in iter(lambda: f.read(65536), b""):
-                  h.update(chunk)
-          sha256 = h.hexdigest()
-          size = os.path.getsize(dst_bin)
+          def sha256_file(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(65536), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          ota_sha = sha256_file(dst_bin)
+          ota_size = os.path.getsize(dst_bin)
+          factory_bin = "dist/firmware-factory.bin"
+          factory_sha = sha256_file(factory_bin)
+          factory_size = os.path.getsize(factory_bin)
 
           repo = os.environ["META_REPO"]
           tag = os.environ["META_TAG"]
+          channel = os.environ["META_CHANNEL"]
+          version = os.environ["META_VERSION"]
+          built_at = os.environ["META_BUILT_AT"]
+          notes = os.environ["META_NOTES"]
+
           manifest = {
-              "version": os.environ["META_VERSION"],
-              "channel": os.environ["META_CHANNEL"],
+              "version": version,
+              "channel": channel,
               "tag": tag,
-              "sha256": sha256,
-              "size": size,
+              "sha256": ota_sha,
+              "size": ota_size,
               "url": f"https://github.com/{repo}/releases/download/{tag}/firmware.bin",
-              "built_at": os.environ["META_BUILT_AT"],
-              "notes": os.environ["META_NOTES"],
+              "built_at": built_at,
+              "notes": notes,
           }
           with open("dist/manifest.json", "w", encoding="utf-8", newline="\n") as f:
               json.dump(manifest, f, indent=2)
               f.write("\n")
+
+          ewt_manifest = {
+              "name": "Grind Control",
+              "version": version,
+              "new_install_prompt_erase": True,
+              "builds": [
+                  {
+                      "chipFamily": "ESP32-S3",
+                      "parts": [
+                          {"path": f"{channel}/firmware-factory.bin", "offset": 0}
+                      ],
+                  }
+              ],
+          }
+          with open("dist/esp-web-tools-manifest.json", "w", encoding="utf-8", newline="\n") as f:
+              json.dump(ewt_manifest, f, indent=2)
+              f.write("\n")
+
+          channel_info = {
+              "version": version,
+              "channel": channel,
+              "tag": tag,
+              "sha256": factory_sha,
+              "size": factory_size,
+              "built_at": built_at,
+              "notes": notes,
+          }
+          with open("dist/channel-info.json", "w", encoding="utf-8", newline="\n") as f:
+              json.dump(channel_info, f, indent=2)
+              f.write("\n")
+
           print(json.dumps(manifest, indent=2))
         env:
           META_REPO: ${{ steps.meta.outputs.repo }}
@@ -166,6 +211,7 @@ jobs:
           generate_release_notes: true
           files: |
             dist/firmware.bin
+            dist/firmware-factory.bin
             dist/manifest.json
 
       - name: Publish Nightly Release
@@ -179,4 +225,48 @@ jobs:
           make_latest: false
           files: |
             dist/firmware.bin
+            dist/firmware-factory.bin
             dist/manifest.json
+
+      - name: Publish Web Flasher to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHANNEL: ${{ steps.meta.outputs.channel }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          WORK="/tmp/gh-pages-site"
+          for attempt in 1 2 3; do
+            rm -rf "${WORK}"
+            if git ls-remote --exit-code --heads "${REMOTE}" gh-pages >/dev/null 2>&1; then
+              git clone --branch gh-pages --single-branch "${REMOTE}" "${WORK}"
+            else
+              mkdir -p "${WORK}"
+              git -C "${WORK}" init -b gh-pages
+              git -C "${WORK}" remote add origin "${REMOTE}"
+            fi
+            git -C "${WORK}" config user.name "github-actions[bot]"
+            git -C "${WORK}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            mkdir -p "${WORK}/${CHANNEL}"
+            touch "${WORK}/.nojekyll"
+            cp webflasher/index.html "${WORK}/index.html"
+            cp dist/esp-web-tools-manifest.json "${WORK}/manifest-${CHANNEL}.json"
+            cp dist/firmware-factory.bin "${WORK}/${CHANNEL}/firmware-factory.bin"
+            cp dist/channel-info.json "${WORK}/${CHANNEL}/info.json"
+
+            git -C "${WORK}" add -A
+            if git -C "${WORK}" diff --cached --quiet; then
+              echo "gh-pages already up to date"
+              exit 0
+            fi
+            git -C "${WORK}" commit -m "Update ${CHANNEL} web flasher (${VERSION})"
+            if git -C "${WORK}" push origin gh-pages; then
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed, retrying..."
+            sleep $((attempt * 2))
+          done
+          exit 1

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,30 +15,31 @@
     <div class="badges">
       <span class="pill"><span class="dot" id="dotMotor"></span><span id="badgeMotor">Motor: -</span></span>
       <span class="pill"><span class="dot" id="dotGm"></span><span id="badgeGm">GM: -</span></span>
+      <button class="btn-sec btn-sm" id="btnLangToggle" onclick="toggleLanguage()" title="Switch language (EN / DE)" data-i18n-title="langToggleTitle">EN</button>
       <button class="btn-sec btn-sm" id="btnStandbyTop" onclick="toggleStandbyHeader()">Standby</button>
     </div>
   </header>
 
-  <nav class="tabs" aria-label="Bereiche">
+  <nav class="tabs" aria-label="Sections" data-i18n-aria="navSections">
     <button class="tabbtn on" id="tabBtn-mill" onclick="switchTab('mill')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5A8 8 0 1 1 16.5 18.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 12l4-4"/></svg>
-      <span>Mühle</span>
+      <span data-i18n="tabGrinder">Grinder</span>
     </button>
     <button class="tabbtn" id="tabBtn-beans" onclick="switchTab('beans')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="8.5" ry="5.8" transform="rotate(-38 12 12)"/><path d="M6.5 17.5c2.2-3 4.2-2.2 5.5-5.5s3.3-2.5 5.5-5.5"/></svg>
-      <span>Bohnen</span>
+      <span data-i18n="tabBeans">Beans</span>
     </button>
     <button class="tabbtn" id="tabBtn-settings" onclick="switchTab('settings')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="16" cy="12" r="2" fill="var(--bg)"/><circle cx="11" cy="17" r="2" fill="var(--bg)"/></svg>
-      <span>Einstellungen</span>
+      <span data-i18n="tabSettings">Settings</span>
     </button>
   </nav>
 
-  <!-- TAB 1: MUEHLE -->
+  <!-- TAB 1: GRINDER -->
   <div id="tab-mill" class="tabpanel on">
     <section class="card">
       <div class="dial-grid">
-        <div class="dial-svg" onclick="cycleDisplayMode()" title="Tippen wechselt Hauptanzeige">
+        <div class="dial-svg" onclick="cycleDisplayMode()" title="Tap to cycle primary readout" data-i18n-title="dialCycleTitle">
           <svg viewBox="0 0 200 200" width="200" height="200">
             <g transform="rotate(135 100 100)">
               <circle id="zArc0" cx="100" cy="100" r="92" fill="none" stroke="#2d1010" stroke-width="3.5" stroke-dasharray="27.30 580" stroke-dashoffset="0"/>
@@ -56,7 +57,7 @@
           <div class="dial-center">
             <div class="dial-sub" id="dialTop">Burr Gap 88 µm</div>
             <div class="dial-val" id="dialMain">14.0</div>
-            <div class="dial-sub" id="dialSub">Partikel ~249 µm</div>
+            <div class="dial-sub" id="dialSub">Particle ~249 µm</div>
             <div class="dial-method" id="dialMethod" style="color:var(--accent)">Espresso</div>
             <div class="dial-actual" id="dialActual"></div>
           </div>
@@ -72,24 +73,24 @@
           </div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="manualGrind" min="0" max="90" step="0.1" value="14.0" style="max-width:120px" onkeydown="if(event.key==='Enter')moveTo(this.value)">
-            <button onclick="moveTo(document.getElementById('manualGrind').value)">Anfahren</button>
+            <button onclick="moveTo(document.getElementById('manualGrind').value)" data-i18n="btnGo">Go</button>
           </div>
           <div class="bean-bar">
             <div style="display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap">
-              <div class="bean-bar-name" id="activeBeanBar">Bohne: -</div>
+              <div class="bean-bar-name" id="activeBeanBar">Bean: -</div>
               <span class="tag tag-gm" id="activeBeanGm" style="display:none"></span>
             </div>
             <div class="bean-bar-acts">
-              <button class="btn-sec btn-sm" id="btnQuickSave" onclick="saveCurrentToBean()">Speichern</button>
-              <button class="btn-sec btn-sm" onclick="switchTab('beans')">Bohnen</button>
+              <button class="btn-sec btn-sm" id="btnQuickSave" onclick="saveCurrentToBean()" data-i18n="btnSave">Save</button>
+              <button class="btn-sec btn-sm" onclick="switchTab('beans')" data-i18n="tabBeans">Beans</button>
             </div>
           </div>
           <div>
-            <div class="hint" style="margin-bottom:4px">Display Hauptanzeige</div>
+            <div class="hint" style="margin-bottom:4px" data-i18n="lblPrimaryMode">Display primary readout</div>
             <div class="seg">
-              <button id="dm0" class="active" onclick="setDisplayMode(0)">Skala</button>
-              <button id="dm1" onclick="setDisplayMode(1)">Burr Gap</button>
-              <button id="dm2" onclick="setDisplayMode(2)">Partikel</button>
+              <button id="dm0" class="active" onclick="setDisplayMode(0)" data-i18n="modeScale">Scale</button>
+              <button id="dm1" onclick="setDisplayMode(1)" data-i18n="modeGap">Burr Gap</button>
+              <button id="dm2" onclick="setDisplayMode(2)" data-i18n="modeParticle">Particle</button>
             </div>
           </div>
         </div>
@@ -99,42 +100,42 @@
 
     <section class="card">
       <details>
-        <summary>Grind Size Chart &amp; Burr Gap <span>&#9662;</span></summary>
-        <div class="hint" style="margin-top:8px"><b>Burr Gap:</b> physischer Scheibenabstand ab Nullpunkt <b>CAL 0</b> (<code>Dial × Steigung × 1000 / <span id="chartUnitsPerRev">120</span></code>, aktuell <span id="chartPitchInfo">0.75</span> mm/Umdr.).<br><b>Partikelgrösse:</b> ca. <code>135–<span id="chartMaxParticle">870</span> µm</code> über Skala 0–<span id="chartMaxScale">90</span> (Referenz-Chart):</div>
+        <summary><span data-i18n="chartSummary">Grind Size Chart &amp; Burr Gap</span> <span>&#9662;</span></summary>
+        <div class="hint" style="margin-top:8px"><b data-i18n="chartGapTitle">Burr Gap:</b> <span data-i18n="chartGapDesc">physical burr clearance from zero point</span> <b>CAL 0</b> (<code>Dial × Pitch × 1000 / <span id="chartUnitsPerRev">120</span></code>, <span data-i18n="chartCurrent">currently</span> <span id="chartPitchInfo">0.75</span> <span data-i18n="chartMmRev">mm/rev</span>).<br><b data-i18n="chartPartTitle">Particle size:</b> <span data-i18n="chartApprox">approx.</span> <code>135–<span id="chartMaxParticle">870</span> µm</code> <span data-i18n="chartOverScale">across scale 0–</span><span id="chartMaxScale">90</span> <span data-i18n="chartRefSuffix">(reference chart):</span></div>
         <table class="gtable">
-          <thead><tr><th>Brühmethode</th><th>Skala</th><th>Partikel (µm)</th><th style="text-align:right">Mitte</th></tr></thead>
+          <thead><tr><th data-i18n="thMethod">Brew Method</th><th data-i18n="thScale">Scale</th><th data-i18n="thParticle">Particle (µm)</th><th style="text-align:right" data-i18n="thMid">Mid</th></tr></thead>
           <tbody id="grindTableBody"></tbody>
         </table>
       </details>
     </section>
   </div>
 
-  <!-- TAB 2: BOHNEN -->
+  <!-- TAB 2: BEANS -->
   <div id="tab-beans" class="tabpanel">
     <section class="card">
       <div class="card-head">
         <div class="inline-row">
-          <h2>Bohnenprofile</h2>
+          <h2 data-i18n="beansHeading">Bean Profiles</h2>
           <span class="pill" id="beansCountPill">0 / 20</span>
         </div>
-        <button onclick="openModal()">+ Neue Bohne</button>
+        <button onclick="openModal()" data-i18n="btnNewBean">+ New Bean</button>
       </div>
       <div class="plist" id="profileList"></div>
     </section>
   </div>
 
-  <!-- TAB 3: EINSTELLUNGEN -->
+  <!-- TAB 3: SETTINGS -->
   <div id="tab-settings" class="tabpanel">
     <section class="card">
       <div class="card-head">
-        <h2>Motor &amp; Kalibrierung</h2>
-        <span class="pill" id="coilPill">Spulen: -</span>
+        <h2 data-i18n="secMotorCal">Motor &amp; Calibration</h2>
+        <span class="pill" id="coilPill">Coils: -</span>
       </div>
       <div style="display:grid;gap:12px">
         <label class="sw-row">
           <div class="sw-txt">
-            <b>Auto-Hold (Haltestrom für 3 Min)</b>
-            <small>Schaltet im Standby automatisch ab; deaktiviert = Freilauf</small>
+            <b data-i18n="lblHoldTitle">Auto-Hold (holding torque for 3 min)</b>
+            <small data-i18n="lblHoldDesc">Releases automatically in standby; disabled = freewheel</small>
           </div>
           <div class="sw">
             <input type="checkbox" id="chkHold" onchange="toggleHold(this.checked)">
@@ -142,66 +143,66 @@
           </div>
         </label>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="motorSpeed">Motor-Geschwindigkeit (1–40, Standard 10): <b id="motorSpeedVal">10</b></label></div>
+          <div class="field" style="margin-bottom:4px"><label for="motorSpeed"><span data-i18n="lblMotorSpeed">Motor Speed (1–40, default 10):</span> <b id="motorSpeedVal">10</b></label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="range" id="motorSpeed" min="1" max="40" step="1" value="10" style="flex:1" oninput="document.getElementById('motorSpeedVal').textContent=this.value" onchange="saveMotorSpeed()">
-            <button class="btn-sec" onclick="saveMotorSpeed()">Speichern</button>
+            <button class="btn-sec" onclick="saveMotorSpeed()" data-i18n="btnSave">Save</button>
           </div>
-          <div class="hint" style="margin-top:4px">Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).</div>
+          <div class="hint" style="margin-top:4px" data-i18n="hintMotorSpeed">Lower values are quieter with more torque on the burr thread (recommended 8–15).</div>
         </div>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="backlashUnits">Anti-Backlash (Überfahrt ins Grobe, 0.0–3.0, Standard 0.8)</label></div>
+          <div class="field" style="margin-bottom:4px"><label for="backlashUnits" data-i18n="lblBacklash">Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="backlashUnits" min="0.0" max="3.0" step="0.1" value="0.8" style="max-width:120px">
-            <button class="btn-sec" onclick="saveBacklash()">Speichern</button>
+            <button class="btn-sec" onclick="saveBacklash()" data-i18n="btnSave">Save</button>
           </div>
-          <div class="hint" style="margin-top:4px">Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).</div>
+          <div class="hint" style="margin-top:4px" data-i18n="hintBacklash">Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).</div>
         </div>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="pitchMm">Gewindesteigung (mm pro 360°-Umdrehung)</label></div>
+          <div class="field" style="margin-bottom:4px"><label for="pitchMm" data-i18n="lblPitch">Thread Pitch (mm per 360° revolution)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="pitchMm" min="0.30" max="2.00" step="0.05" value="0.75" style="max-width:120px">
-            <button class="btn-sec" onclick="savePitch()">Speichern</button>
+            <button class="btn-sec" onclick="savePitch()" data-i18n="btnSave">Save</button>
           </div>
         </div>
         <div>
-          <div class="field" style="margin-bottom:4px"><label for="maxScale">Max. Skala (Obergrenze 90–180, Standard 90)</label></div>
+          <div class="field" style="margin-bottom:4px"><label for="maxScale" data-i18n="lblMaxScale">Max. Scale (upper limit 90–180, default 90)</label></div>
           <div class="inline-row" style="flex-wrap:nowrap">
             <input type="number" id="maxScale" min="90" max="180" step="5" value="90" style="max-width:120px">
-            <button class="btn-sec" onclick="saveMaxScale()">Speichern</button>
+            <button class="btn-sec" onclick="saveMaxScale()" data-i18n="btnSave">Save</button>
           </div>
-          <div class="hint" style="margin-top:4px">Skala 0–90 = 270° (~870 µm). Werte &gt; 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht.</div>
+          <div class="hint" style="margin-top:4px" data-i18n="hintMaxScale">Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.</div>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:12px">
-          <div style="font-weight:700;font-size:.92rem;margin-bottom:4px">Nullpunkt-Kalibrierung (CAL 0)</div>
-          <div class="hint" style="margin-bottom:8px">Setzt die aktuelle physische Position im NVS auf 0.0. Encoder-Stand: <span id="rawEnc">0</span> | Kalibriert: <span id="calState">-</span></div>
-          <button class="btn-danger" onclick="calZero()">CAL 0 (Nullpunkt auf 0.0 setzen)</button>
+          <div style="font-weight:700;font-size:.92rem;margin-bottom:4px" data-i18n="lblCalZeroTitle">Zero Point Calibration (CAL 0)</div>
+          <div class="hint" style="margin-bottom:8px"><span data-i18n="lblCalZeroDesc">Stores the current physical position as 0.0 in NVS. Encoder:</span> <span id="rawEnc">0</span> | <span data-i18n="lblCalibrated">Calibrated:</span> <span id="calState">-</span></div>
+          <button class="btn-danger" onclick="calZero()" data-i18n="btnCalZero">CAL 0 (Set current position to 0.0)</button>
         </div>
       </div>
     </section>
 
     <section class="card">
       <details id="detMech">
-        <summary><span>Mühlen-Mechanik (Universal)</span><span class="inline-row" style="gap:8px"><span class="pill" id="mechRatioPill">5.50:1</span><span>&#9662;</span></span></summary>
+        <summary><span data-i18n="secMech">Grinder Mechanics (Universal)</span><span class="inline-row" style="gap:8px"><span class="pill" id="mechRatioPill">5.50:1</span><span>&#9662;</span></span></summary>
         <div style="display:grid;gap:12px;margin-top:12px">
           <div class="mech-grid">
             <div class="field" style="margin-bottom:0">
-              <label for="mechRingTeeth">Ring-Zähne (20–300)</label>
+              <label for="mechRingTeeth" data-i18n="lblRingTeeth">Ring Teeth (20–300)</label>
               <input type="number" id="mechRingTeeth" min="20" max="300" step="1" value="110" oninput="updateMechRatioPreview()">
             </div>
             <div class="field" style="margin-bottom:0">
-              <label for="mechPulleyTeeth">Pulley-Zähne (10–80)</label>
+              <label for="mechPulleyTeeth" data-i18n="lblPulleyTeeth">Pulley Teeth (10–80)</label>
               <input type="number" id="mechPulleyTeeth" min="10" max="80" step="1" value="20" oninput="updateMechRatioPreview()">
             </div>
             <div class="field" style="margin-bottom:0">
-              <label for="mechUnitsPerRev">Skala / 360° (10–360)</label>
+              <label for="mechUnitsPerRev" data-i18n="lblUnitsPerRev">Scale / 360° (10–360)</label>
               <input type="number" id="mechUnitsPerRev" min="10" max="360" step="1" value="120">
             </div>
           </div>
           <label class="sw-row">
             <div class="sw-txt">
-              <b>Motor-Drehrichtung invertieren</b>
-              <small>An = CCW gröber (+) / CW feiner (-)</small>
+              <b data-i18n="lblInvertDir">Invert motor direction</b>
+              <small data-i18n="hintInvertDir">On = CCW coarser (+) / CW finer (-)</small>
             </div>
             <div class="sw">
               <input type="checkbox" id="chkInvertDir" checked>
@@ -209,8 +210,8 @@
             </div>
           </label>
           <div class="inline-row" style="justify-content:space-between">
-            <div class="hint">Aktueller Mahlgrad bleibt erhalten; Nullpunkt-Offset wird automatisch angepasst.</div>
-            <button class="btn-sec" id="btnSaveMech" onclick="saveMechanics()">Mechanik speichern</button>
+            <div class="hint" data-i18n="hintMechSave">Current grind setting is preserved; zero offset adjusts automatically.</div>
+            <button class="btn-sec" id="btnSaveMech" onclick="saveMechanics()" data-i18n="btnSaveMech">Save mechanics</button>
           </div>
         </div>
       </details>
@@ -218,22 +219,22 @@
 
     <section class="card">
       <details id="detDisplayPrev">
-        <summary><span>Display &amp; Live-Vorschau</span><span class="inline-row" style="gap:8px"><span class="pill" id="dispStatusPill">Aktiv · 80 %</span><span>&#9662;</span></span></summary>
+        <summary><span data-i18n="secDisplayPrev">Display &amp; Live Preview</span><span class="inline-row" style="gap:8px"><span class="pill" id="dispStatusPill">Active · 80 %</span><span>&#9662;</span></span></summary>
         <div class="prev-grid" style="margin-top:12px">
           <canvas id="fbCanvas" width="480" height="480"></canvas>
           <div style="display:grid;gap:10px;width:100%">
             <div class="inline-row">
-              <button id="btnLoadFb" onclick="loadScreenPreview()">Live-Screenshot laden</button>
+              <button id="btnLoadFb" onclick="loadScreenPreview()" data-i18n="btnLoadFb">Load live screenshot</button>
               <button class="btn-sec" id="btnStandbyCard" onclick="toggleStandbyHeader()">Standby</button>
             </div>
-            <div class="hint">Screen direkt am CrowPanel wechseln &amp; laden:</div>
+            <div class="hint" data-i18n="hintScreenSwitch">Switch screen on CrowPanel &amp; capture:</div>
             <div class="scr-btns">
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('main')">Main</button>
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('setup')">Setup</button>
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('gm')">GM</button>
-              <button class="btn-sec btn-sm" onclick="loadScreenPreview('cal')">Kalibrieren</button>
+              <button class="btn-sec btn-sm" onclick="loadScreenPreview('cal')" data-i18n="scrCal">Calibrate</button>
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('info')">QR / Info</button>
-              <button class="btn-sec btn-sm" onclick="loadScreenPreview('profiles')">Bohnen</button>
+              <button class="btn-sec btn-sm" onclick="loadScreenPreview('profiles')" data-i18n="tabBeans">Beans</button>
               <button class="btn-sec btn-sm" onclick="loadScreenPreview('standby')">Standby</button>
             </div>
           </div>
@@ -243,21 +244,21 @@
 
     <section class="card">
       <details id="detGmConn">
-        <summary><span>GaggiMate Verbindung</span><span class="inline-row" style="gap:8px"><span class="pill" id="gmCountPill">0 GM-Profile</span><span>&#9662;</span></span></summary>
+        <summary><span data-i18n="secGmConn">GaggiMate Connection</span><span class="inline-row" style="gap:8px"><span class="pill" id="gmCountPill">0 GM Profiles</span><span>&#9662;</span></span></summary>
         <div style="margin-top:12px">
           <div class="hint" id="gmStatusLine" style="margin-bottom:10px">Status: -</div>
           <div class="field">
-            <label for="gmHost">GaggiMate IP / Hostname</label>
+            <label for="gmHost" data-i18n="lblGmHost">GaggiMate IP / Hostname</label>
             <div class="inline-row" style="flex-wrap:nowrap">
-              <input type="text" id="gmHost" placeholder="z. B. 192.168.1.126">
-              <button onclick="saveGmHost()">Verbinden</button>
-              <button class="btn-sec" id="btnDiscover" onclick="discoverGm()">Suchen</button>
+              <input type="text" id="gmHost" placeholder="e.g. gaggimate.local" data-i18n-ph="phGmHost">
+              <button onclick="saveGmHost()" data-i18n="btnConnect">Connect</button>
+              <button class="btn-sec" id="btnDiscover" onclick="discoverGm()" data-i18n="btnDiscover">Discover</button>
             </div>
           </div>
           <label class="sw-row">
             <div class="sw-txt">
-              <b>GM Auto-Sync bei Bohnenwechsel</b>
-              <small>Schaltet verknüpftes GaggiMate-Profil automatisch um</small>
+              <b data-i18n="lblGmSync">GM Auto-Sync on bean change</b>
+              <small data-i18n="hintGmSync">Automatically selects the linked GaggiMate profile</small>
             </div>
             <div class="sw">
               <input type="checkbox" id="chkSyncToGm" onchange="toggleSyncToGm(this.checked)">
@@ -270,59 +271,59 @@
 
     <section class="card">
       <details id="detOta">
-        <summary><span>Firmware-Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.6</span><span>&#9662;</span></span></summary>
+        <summary><span data-i18n="secOta">Firmware Update (OTA)</span><span class="inline-row" style="gap:8px"><span class="pill" id="fwVerPill">v0.9.8</span><span>&#9662;</span></span></summary>
         <div style="display:grid;gap:10px;margin-top:12px">
           <div class="ota-grid">
             <div class="field" style="margin-bottom:0">
-              <label for="otaChannel">Update-Kanal</label>
+              <label for="otaChannel" data-i18n="lblOtaChannel">Update Channel</label>
               <select id="otaChannel" onchange="saveOtaConfig()">
-                <option value="stable">Stable (Empfohlen)</option>
-                <option value="nightly">Nightly (Entwicklung)</option>
+                <option value="stable" data-i18n="optStable">Stable (Recommended)</option>
+                <option value="nightly" data-i18n="optNightly">Nightly (Development)</option>
               </select>
             </div>
             <div class="field" style="margin-bottom:0">
-              <label for="otaRepo">GitHub-Repository (<code>owner/repo</code>)</label>
+              <label for="otaRepo"><span data-i18n="lblOtaRepo">GitHub Repository</span> (<code>owner/repo</code>)</label>
               <div class="inline-row" style="flex-wrap:nowrap">
                 <input type="text" id="otaRepo" placeholder="MrPsyco/GrindControl">
-                <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()">Speichern</button>
+                <button class="btn-sec" id="btnSaveOtaRepo" onclick="saveOtaConfig()" data-i18n="btnSave">Save</button>
               </div>
             </div>
           </div>
           <div class="inline-row">
-            <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()">Nach Update suchen</button>
-            <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled>Update installieren</button>
+            <button class="btn-sec" id="btnOtaCheck" onclick="checkGithubUpdate()" data-i18n="btnOtaCheck">Check for updates</button>
+            <button id="btnOtaGithubInstall" onclick="installGithubUpdate()" disabled data-i18n="btnOtaInstall">Install update</button>
           </div>
-          <div class="hint" id="otaGithubInfo">Kanal wählen und nach Updates suchen.</div>
+          <div class="hint" id="otaGithubInfo" data-i18n="otaInfoInit">Select a channel and check for updates.</div>
           <div class="prog-wrap" id="otaProg"><div class="prog-fill" id="otaFill"></div></div>
-          <span class="hint" id="otaStatus">Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.</span>
-          <div class="ota-divider">Manueller Fallback (lokale Datei)</div>
+          <span class="hint" id="otaStatus" data-i18n="otaReady">Ready · Current position is saved to NVS before every update.</span>
+          <div class="ota-divider" data-i18n="otaManualHeader">Manual fallback (local file)</div>
           <div class="field" style="margin-bottom:0">
-            <label for="otaFile">Firmware-Datei (<code>firmware.bin</code>)</label>
+            <label for="otaFile"><span data-i18n="lblOtaFile">Firmware file</span> (<code>firmware.bin</code>)</label>
             <input type="file" id="otaFile" accept=".bin">
           </div>
           <div class="inline-row">
-            <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()">Lokale .bin installieren</button>
+            <button class="btn-sec" id="btnOtaUpload" onclick="uploadFirmware()" data-i18n="btnOtaUpload">Install local .bin</button>
           </div>
         </div>
       </details>
     </section>
 
     <section class="card">
-      <details>
-        <summary>WLAN &amp; System-Diagnose <span>&#9662;</span></summary>
+      <details id="detWifiDiag">
+        <summary><span data-i18n="secWifiDiag">WiFi &amp; System Diagnostics</span> <span>&#9662;</span></summary>
         <div style="margin-top:12px">
-          <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">WLAN-Zugangsdaten</div>
+          <div style="font-weight:700;font-size:.9rem;margin-bottom:6px" data-i18n="lblWifiCreds">WiFi credentials</div>
           <div class="inline-row" style="flex-wrap:nowrap">
-            <input type="text" id="wifiSsid" placeholder="WLAN SSID">
-            <input type="password" id="wifiPass" placeholder="Neues Passwort">
-            <button class="btn-sec" onclick="saveWifi()">Speichern</button>
+            <input type="text" id="wifiSsid" placeholder="WiFi SSID" data-i18n-ph="phWifiSsid">
+            <input type="password" id="wifiPass" placeholder="New password" data-i18n-ph="phWifiPass">
+            <button class="btn-sec" onclick="saveWifi()" data-i18n="btnSave">Save</button>
           </div>
           <div class="diag-grid">
-            <div class="diag-box"><small>IP-Adresse</small><b id="diagIp">-</b></div>
-            <div class="diag-box"><small>Laufzeit</small><b id="diagUptime">-</b></div>
-            <div class="diag-box"><small>Internal Heap</small><b id="diagHeap">-</b></div>
-            <div class="diag-box"><small>LCD Desyncs</small><b id="diagDesync">-</b></div>
-            <div class="diag-box"><small>LCD Frame EOFs</small><b id="diagEofs">-</b></div>
+            <div class="diag-box"><small data-i18n="diagIpLbl">IP Address</small><b id="diagIp">-</b></div>
+            <div class="diag-box"><small data-i18n="diagUptimeLbl">Uptime</small><b id="diagUptime">-</b></div>
+            <div class="diag-box"><small data-i18n="diagHeapLbl">Internal Heap</small><b id="diagHeap">-</b></div>
+            <div class="diag-box"><small data-i18n="diagDesyncLbl">LCD Desyncs</small><b id="diagDesync">-</b></div>
+            <div class="diag-box"><small data-i18n="diagEofsLbl">LCD Frame EOFs</small><b id="diagEofs">-</b></div>
             <div class="diag-box"><small>GaggiMate</small><b id="diagGm">-</b></div>
           </div>
         </div>
@@ -334,40 +335,40 @@
 <div class="modal-bg" id="modalBg">
   <div class="modal">
     <div class="card-head">
-      <h2 id="modalTitle">Bohne anlegen</h2>
+      <h2 id="modalTitle">Add Bean</h2>
       <button type="button" class="btn-sec btn-sm" onclick="closeModal()">&#10005;</button>
     </div>
     <form onsubmit="submitProfile(event)">
       <input type="hidden" id="fId">
       <div class="field">
-        <label for="fName">Bohnenname</label>
-        <input type="text" id="fName" maxlength="24" required placeholder="z. B. Kimbo Napoletano">
+        <label for="fName" data-i18n="lblBeanName">Bean name</label>
+        <input type="text" id="fName" maxlength="24" required placeholder="e.g. House Espresso" data-i18n-ph="phBeanName">
       </div>
       <div class="field">
-        <label for="fGrind">Mahlgrad (0.0 – <span id="modalMaxScale">90</span>.0)</label>
+        <label for="fGrind"><span data-i18n="lblGrindSetting">Grind setting</span> (0.0 – <span id="modalMaxScale">90</span>.0)</label>
         <div class="inline-row" style="flex-wrap:nowrap">
           <input type="number" id="fGrind" min="0" max="90" step="0.1" required>
-          <button type="button" class="btn-sec btn-sm" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)">Aktuellen Dial übernehmen</button>
+          <button type="button" class="btn-sec btn-sm" onclick="document.getElementById('fGrind').value=Number(state.dialTarget).toFixed(1)" data-i18n="btnUseCurrentDial">Use current dial</button>
         </div>
       </div>
       <div class="field">
-        <label for="fNote">Notiz (optional)</label>
-        <input type="text" id="fNote" maxlength="32" placeholder="z. B. Dunkel / 18g in -> 32g out">
+        <label for="fNote" data-i18n="lblNote">Note (optional)</label>
+        <input type="text" id="fNote" maxlength="32" placeholder="e.g. Dark / 18g in -> 32g out" data-i18n-ph="phNote">
       </div>
       <div class="field">
-        <label for="fGm">Verknüpftes GaggiMate-Profil</label>
+        <label for="fGm" data-i18n="lblLinkedGm">Linked GaggiMate profile</label>
         <select id="fGm"></select>
-        <div class="hint">Mehrere Bohnen dürfen dasselbe GaggiMate-Profil nutzen.</div>
+        <div class="hint" data-i18n="hintLinkedGm">Multiple beans can share the same GaggiMate profile.</div>
       </div>
       <label class="chk-inline">
         <input type="checkbox" id="fActivate" checked>
-        Direkt aktivieren &amp; Mahlgrad anfahren
+        <span data-i18n="lblActivateNow">Activate immediately &amp; move to grind setting</span>
       </label>
       <div class="inline-row" style="margin-top:14px;justify-content:space-between">
-        <button type="button" class="btn-danger-out" id="btnModalDelete" style="display:none" onclick="deleteEditingProfile()">Löschen</button>
+        <button type="button" class="btn-danger-out" id="btnModalDelete" style="display:none" onclick="deleteEditingProfile()" data-i18n="btnDelete">Delete</button>
         <div class="inline-row" style="margin-left:auto">
-          <button type="button" class="btn-sec" onclick="closeModal()">Abbrechen</button>
-          <button type="submit">Speichern</button>
+          <button type="button" class="btn-sec" onclick="closeModal()" data-i18n="btnCancel">Cancel</button>
+          <button type="submit" data-i18n="btnSave">Save</button>
         </div>
       </div>
     </form>

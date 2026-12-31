@@ -2,9 +2,11 @@ let state = {
   dialCurrent:14, dialTarget:14, displayMode:0, threadPitchMm:0.75, maxSetting:90,
   motorSpeed:10, backlashUnits:0.8, ringTeeth:110, pulleyTeeth:20, unitsPerRev:120, invertDir:true,
   motorDetected:false, motorEnergized:false, holdTorque:true, standby:false, backlight:80,
-  gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.6',
+  gmConnected:false, gmProfilesCount:0, profilesCount:0, firmwareVersion:'v0.9.8',
+  language:'en',
   otaChannel:'stable', otaRepo:'MrPsyco/GrindControl', otaUpdateAvailable:false, otaLatestVersion:''
 };
+let currentLang = 'en';
 let profData = {activeIndex:0, profiles:[], gmProfiles:[]};
 let sliding = false;
 let otaUploading = false;
@@ -12,6 +14,453 @@ let otaPollTimer = null;
 let lastChartKey = '';
 let lastProfKey = '';
 let lastMaxScale = 90;
+
+const I18N = {
+  en: {
+    langToggleTitle:'Switch language (EN / DE)',
+    navSections:'Sections',
+    tabGrinder:'Grinder',
+    tabBeans:'Beans',
+    tabSettings:'Settings',
+    dialCycleTitle:'Tap to cycle primary readout',
+    btnGo:'Go',
+    btnSave:'Save',
+    lblPrimaryMode:'Display primary readout',
+    modeScale:'Scale',
+    modeGap:'Burr Gap',
+    modeParticle:'Particle',
+    chartSummary:'Grind Size Chart & Burr Gap',
+    chartGapTitle:'Burr Gap:',
+    chartGapDesc:'physical burr clearance from zero point',
+    chartCurrent:'currently',
+    chartMmRev:'mm/rev',
+    chartPartTitle:'Particle size:',
+    chartApprox:'approx.',
+    chartOverScale:'across scale 0–',
+    chartRefSuffix:'(reference chart):',
+    thMethod:'Brew Method',
+    thScale:'Scale',
+    thParticle:'Particle (µm)',
+    thMid:'Mid',
+    beansHeading:'Bean Profiles',
+    btnNewBean:'+ New Bean',
+    secMotorCal:'Motor & Calibration',
+    lblHoldTitle:'Auto-Hold (holding torque for 3 min)',
+    lblHoldDesc:'Releases automatically in standby; disabled = freewheel',
+    lblMotorSpeed:'Motor Speed (1–40, default 10):',
+    hintMotorSpeed:'Lower values are quieter with more torque on the burr thread (recommended 8–15).',
+    lblBacklash:'Anti-Backlash (coarse overshoot, 0.0–3.0, default 0.8)',
+    hintBacklash:'Overshoots coarser then returns finer to take up thread play (0.0 = off, recommended 0.5–1.0).',
+    lblPitch:'Thread Pitch (mm per 360° revolution)',
+    lblMaxScale:'Max. Scale (upper limit 90–180, default 90)',
+    hintMaxScale:'Scale 0–90 = 270° (~870 µm). Only raise above 90 after checking safe mechanical travel by hand.',
+    lblCalZeroTitle:'Zero Point Calibration (CAL 0)',
+    lblCalZeroDesc:'Stores the current physical position as 0.0 in NVS. Encoder:',
+    lblCalibrated:'Calibrated:',
+    btnCalZero:'CAL 0 (Set current position to 0.0)',
+    secMech:'Grinder Mechanics (Universal)',
+    lblRingTeeth:'Ring Teeth (20–300)',
+    lblPulleyTeeth:'Pulley Teeth (10–80)',
+    lblUnitsPerRev:'Scale / 360° (10–360)',
+    lblInvertDir:'Invert motor direction',
+    hintInvertDir:'On = CCW coarser (+) / CW finer (-)',
+    hintMechSave:'Current grind setting is preserved; zero offset adjusts automatically.',
+    btnSaveMech:'Save mechanics',
+    secDisplayPrev:'Display & Live Preview',
+    btnLoadFb:'Load live screenshot',
+    loading:'Loading...',
+    hintScreenSwitch:'Switch screen on CrowPanel & capture:',
+    scrCal:'Calibrate',
+    secGmConn:'GaggiMate Connection',
+    lblGmHost:'GaggiMate IP / Hostname',
+    phGmHost:'e.g. gaggimate.local',
+    btnConnect:'Connect',
+    btnDiscover:'Discover',
+    btnSearching:'Searching...',
+    lblGmSync:'GM Auto-Sync on bean change',
+    hintGmSync:'Automatically selects the linked GaggiMate profile',
+    secOta:'Firmware Update (OTA)',
+    lblOtaChannel:'Update Channel',
+    optStable:'Stable (Recommended)',
+    optNightly:'Nightly (Development)',
+    lblOtaRepo:'GitHub Repository',
+    btnOtaCheck:'Check for updates',
+    btnOtaInstall:'Install update',
+    otaInfoInit:'Select a channel and check for updates.',
+    otaReady:'Ready · Current position is saved to NVS before every update.',
+    otaManualHeader:'Manual fallback (local file)',
+    lblOtaFile:'Firmware file',
+    btnOtaUpload:'Install local .bin',
+    secWifiDiag:'WiFi & System Diagnostics',
+    lblWifiCreds:'WiFi credentials',
+    phWifiSsid:'WiFi SSID',
+    phWifiPass:'New password',
+    diagIpLbl:'IP Address',
+    diagUptimeLbl:'Uptime',
+    diagHeapLbl:'Internal Heap',
+    diagDesyncLbl:'LCD Desyncs',
+    diagEofsLbl:'LCD Frame EOFs',
+    lblBeanName:'Bean name',
+    phBeanName:'e.g. House Espresso',
+    lblGrindSetting:'Grind setting',
+    btnUseCurrentDial:'Use current dial',
+    lblNote:'Note (optional)',
+    phNote:'e.g. Dark / 18g in -> 32g out',
+    lblLinkedGm:'Linked GaggiMate profile',
+    hintLinkedGm:'Multiple beans can share the same GaggiMate profile.',
+    lblActivateNow:'Activate immediately & move to grind setting',
+    btnDelete:'Delete',
+    btnCancel:'Cancel',
+    noProfile:'No profile',
+    outOfRange:'Out of range',
+    lblParticle:'Particle',
+    lblScale:'Scale',
+    lblActual:'Actual',
+    movingTo:'Moving to {v}',
+    connErr:'Connection error',
+    dispModeSaved:'Display readout updated',
+    beanGrindSaved:'Grind setting saved to active bean',
+    standbyOn:'Display in standby (motor released)',
+    standbyOff:'Display woken up',
+    pitchSaved:'Thread pitch saved',
+    saveErr:'Error saving',
+    maxScaleSaved:'Max. scale saved to {v}',
+    motorSpeedSaved:'Motor speed saved to {v}',
+    backlashSaved:'Anti-backlash saved to {v}',
+    mechSaved:'Mechanics saved ({v}:1)',
+    mechErrMoving:'Motor is moving or invalid values',
+    errPrefix:'Error: ',
+    confirmZero:'Set the current physical position permanently as zero point 0.0?',
+    zeroSaved:'Zero point set to 0.0',
+    holdOnToast:'Auto-Hold (3 min) enabled',
+    holdOffToast:'Freewheel enabled',
+    connectingTo:'Connecting to {v}...',
+    gmFound:'GaggiMate found: {v}',
+    gmNotFound:'No GaggiMate found via mDNS',
+    gmSearchErr:'Discovery failed',
+    gmSyncOn:'GM Auto-Sync enabled',
+    gmSyncOff:'GM Auto-Sync disabled',
+    wifiSaved:'WiFi saved, connecting...',
+    otaConfigSaved:'Channel "{ch}" ({repo}) saved. Ready to check for updates.',
+    otaConfigToast:'Update settings saved',
+    otaCheckingGithub:'Checking GitHub for releases...',
+    otaCheckErr:'Connection error while checking updates',
+    confirmGithubOta:'Download and install firmware "{ver}" ({ch}) from GitHub? The device will reboot.',
+    otaStarting:'Starting GitHub download...',
+    otaStartErr:'Connection error while starting update',
+    otaCheckingRepo:'Checking {repo} ({ch})...',
+    otaVerifying:'Verifying SHA-256 checksum & flash...',
+    otaDownloading:'Downloading from GitHub... {p}%',
+    otaPreparing:'Preparing GitHub update...',
+    otaRebootWait:'Update verified & installed. Rebooting...',
+    otaRebootToast:'GitHub OTA OK, waiting for reboot...',
+    otaRebootSlow:'Reboot is taking longer than expected. Please reload the page.',
+    otaRebootingShort:'Device is rebooting...',
+    otaAvail:'Update available ({ch}): {ver} ({kb} KB){notes}',
+    otaReadyInstall:'Ready to install {ver} (SHA-256 verified).',
+    otaUpToDate:'Up to date ({ch}): {cur} matches latest ({lat}).',
+    otaPickBin:'Please select firmware.bin first',
+    otaOnlyBin:'Only .bin files are allowed',
+    confirmLocalOta:'Install firmware "{name}" now? The device will reboot.',
+    otaUploadingPct:'Uploading firmware... {p}%',
+    otaLocalDone:'Update installed. Rebooting...',
+    otaLocalToast:'OTA OK, waiting for reboot...',
+    otaFailedToast:'Firmware update failed',
+    otaUploadNetErr:'Connection error during upload',
+    otaUploadAbort:'Upload aborted',
+    otaUploadTimeout:'Upload timed out',
+    shotErr:'Screenshot failed',
+    tagActive:'ACTIVE',
+    btnActivate:'Activate',
+    btnEdit:'Edit',
+    noGmOption:'-- No GaggiMate profile --',
+    modalEditTitle:'Edit Bean',
+    modalNewTitle:'New Bean',
+    beanSaved:'Bean profile saved',
+    beanActivated:'Bean profile activated',
+    confirmDelete:'Delete bean profile "{name}"?',
+    deleted:'Deleted',
+    simStandby:'SIM · Standby',
+    simActive:'SIM · Active',
+    motorStandby:'Standby (Cold)',
+    motorHold:'Auto-Hold (Energized)',
+    motorIdle:'Idle (Cold)',
+    motorFree:'Freewheel',
+    coilsOn:'Coils: Energized',
+    coilsOff:'Coils: Cold',
+    statusStandby:'Standby',
+    statusActive:'Active',
+    wakeBtn:'Wake',
+    standbyBtn:'Standby',
+    gmProfileCount:'{n} GM Profiles',
+    gmConnLine:'Connected to {host} · Profile: {prof} ({temp} °C)',
+    gmDisconnLine:'Disconnected ({host})',
+    yesNvs:'Yes (NVS)',
+    no:'No',
+    langSwitched:'Language set to English',
+    otaErr_no_release_found:'No release found on GitHub for this channel yet.',
+    otaErr_sha256_mismatch:'SHA-256 checksum mismatch (aborted).',
+    otaErr_motor_moving:'Motor is currently moving. Please wait.',
+    otaErr_wifi_offline:'No active WiFi connection.',
+    otaErr_url_untrusted:'Download URL in manifest is untrusted.',
+    otaErr_ota_busy:'Another update or check is already running.',
+    otaErr_tls_or_net_error:'HTTPS connection to GitHub failed.',
+    otaErr_invalid_repo:'Invalid repository format (expected owner/repo).',
+    otaErr_invalid_channel:'Invalid update channel.',
+    otaErr_invalid_esp_image:'Invalid ESP32 firmware image.',
+    otaErr_manifest_invalid_json:'Release manifest (manifest.json) is invalid.',
+    otaErr_manifest_invalid_sha256:'SHA-256 in manifest is missing or invalid.',
+    otaErr_manifest_invalid_size:'Invalid file size in manifest.',
+    otaErr_download_failed:'Firmware download from GitHub aborted.',
+    otaErr_size_mismatch:'Downloaded file size does not match manifest.',
+    otaErr_unknown:'Unknown'
+  },
+  de: {
+    langToggleTitle:'Sprache wechseln (EN / DE)',
+    navSections:'Bereiche',
+    tabGrinder:'Mühle',
+    tabBeans:'Bohnen',
+    tabSettings:'Einstellungen',
+    dialCycleTitle:'Tippen wechselt Hauptanzeige',
+    btnGo:'Anfahren',
+    btnSave:'Speichern',
+    lblPrimaryMode:'Display Hauptanzeige',
+    modeScale:'Skala',
+    modeGap:'Burr Gap',
+    modeParticle:'Partikel',
+    chartSummary:'Grind Size Chart & Burr Gap',
+    chartGapTitle:'Burr Gap:',
+    chartGapDesc:'physischer Scheibenabstand ab Nullpunkt',
+    chartCurrent:'aktuell',
+    chartMmRev:'mm/Umdr.',
+    chartPartTitle:'Partikelgrösse:',
+    chartApprox:'ca.',
+    chartOverScale:'über Skala 0–',
+    chartRefSuffix:'(Referenz-Chart):',
+    thMethod:'Brühmethode',
+    thScale:'Skala',
+    thParticle:'Partikel (µm)',
+    thMid:'Mitte',
+    beansHeading:'Bohnenprofile',
+    btnNewBean:'+ Neue Bohne',
+    secMotorCal:'Motor & Kalibrierung',
+    lblHoldTitle:'Auto-Hold (Haltestrom für 3 Min)',
+    lblHoldDesc:'Schaltet im Standby automatisch ab; deaktiviert = Freilauf',
+    lblMotorSpeed:'Motor-Geschwindigkeit (1–40, Standard 10):',
+    hintMotorSpeed:'Niedriger = leiser und mehr Drehmoment am Mahlscheiben-Gewinde (Empfehlung 8–15).',
+    lblBacklash:'Anti-Backlash (Überfahrt ins Grobe, 0.0–3.0, Standard 0.8)',
+    hintBacklash:'Überfahrt ins Grobe + Rückfahrt ins Feine gegen Gewindespiel (0.0 = aus, Empfehlung 0.5–1.0).',
+    lblPitch:'Gewindesteigung (mm pro 360°-Umdrehung)',
+    lblMaxScale:'Max. Skala (Obergrenze 90–180, Standard 90)',
+    hintMaxScale:'Skala 0–90 = 270° (~870 µm). Werte > 90 erst setzen, nachdem von Hand geprüft wurde, wie weit die Mühle sicher ins Grobe dreht.',
+    lblCalZeroTitle:'Nullpunkt-Kalibrierung (CAL 0)',
+    lblCalZeroDesc:'Setzt die aktuelle physische Position im NVS auf 0.0. Encoder-Stand:',
+    lblCalibrated:'Kalibriert:',
+    btnCalZero:'CAL 0 (Nullpunkt auf 0.0 setzen)',
+    secMech:'Mühlen-Mechanik (Universal)',
+    lblRingTeeth:'Ring-Zähne (20–300)',
+    lblPulleyTeeth:'Pulley-Zähne (10–80)',
+    lblUnitsPerRev:'Skala / 360° (10–360)',
+    lblInvertDir:'Motor-Drehrichtung invertieren',
+    hintInvertDir:'An = CCW gröber (+) / CW feiner (-)',
+    hintMechSave:'Aktueller Mahlgrad bleibt erhalten; Nullpunkt-Offset wird automatisch angepasst.',
+    btnSaveMech:'Mechanik speichern',
+    secDisplayPrev:'Display & Live-Vorschau',
+    btnLoadFb:'Live-Screenshot laden',
+    loading:'Lade...',
+    hintScreenSwitch:'Screen direkt am CrowPanel wechseln & laden:',
+    scrCal:'Kalibrieren',
+    secGmConn:'GaggiMate Verbindung',
+    lblGmHost:'GaggiMate IP / Hostname',
+    phGmHost:'z. B. gaggimate.local',
+    btnConnect:'Verbinden',
+    btnDiscover:'Suchen',
+    btnSearching:'Suche...',
+    lblGmSync:'GM Auto-Sync bei Bohnenwechsel',
+    hintGmSync:'Schaltet verknüpftes GaggiMate-Profil automatisch um',
+    secOta:'Firmware-Update (OTA)',
+    lblOtaChannel:'Update-Kanal',
+    optStable:'Stable (Empfohlen)',
+    optNightly:'Nightly (Entwicklung)',
+    lblOtaRepo:'GitHub-Repository',
+    btnOtaCheck:'Nach Update suchen',
+    btnOtaInstall:'Update installieren',
+    otaInfoInit:'Kanal wählen und nach Updates suchen.',
+    otaReady:'Bereit · Aktuelle Position wird vor jedem Update im NVS gesichert.',
+    otaManualHeader:'Manueller Fallback (lokale Datei)',
+    lblOtaFile:'Firmware-Datei',
+    btnOtaUpload:'Lokale .bin installieren',
+    secWifiDiag:'WLAN & System-Diagnose',
+    lblWifiCreds:'WLAN-Zugangsdaten',
+    phWifiSsid:'WLAN SSID',
+    phWifiPass:'Neues Passwort',
+    diagIpLbl:'IP-Adresse',
+    diagUptimeLbl:'Laufzeit',
+    diagHeapLbl:'Internal Heap',
+    diagDesyncLbl:'LCD Desyncs',
+    diagEofsLbl:'LCD Frame EOFs',
+    lblBeanName:'Bohnenname',
+    phBeanName:'z. B. Hausmischung',
+    lblGrindSetting:'Mahlgrad',
+    btnUseCurrentDial:'Aktuellen Dial übernehmen',
+    lblNote:'Notiz (optional)',
+    phNote:'z. B. Dunkel / 18g in -> 32g out',
+    lblLinkedGm:'Verknüpftes GaggiMate-Profil',
+    hintLinkedGm:'Mehrere Bohnen dürfen dasselbe GaggiMate-Profil nutzen.',
+    lblActivateNow:'Direkt aktivieren & Mahlgrad anfahren',
+    btnDelete:'Löschen',
+    btnCancel:'Abbrechen',
+    noProfile:'Kein Profil',
+    outOfRange:'Ausserhalb Bereich',
+    lblParticle:'Partikel',
+    lblScale:'Skala',
+    lblActual:'Ist',
+    movingTo:'Fahre auf {v}',
+    connErr:'Verbindungsfehler',
+    dispModeSaved:'Display-Ansicht aktualisiert',
+    beanGrindSaved:'Mahlgrad in aktiver Bohne gespeichert',
+    standbyOn:'Display in Standby (Motor aus)',
+    standbyOff:'Display geweckt',
+    pitchSaved:'Gewindesteigung gespeichert',
+    saveErr:'Fehler beim Speichern',
+    maxScaleSaved:'Max. Skala auf {v} gespeichert',
+    motorSpeedSaved:'Motor-Geschwindigkeit auf {v} gespeichert',
+    backlashSaved:'Anti-Backlash auf {v} gespeichert',
+    mechSaved:'Mechanik gespeichert ({v}:1)',
+    mechErrMoving:'Motor bewegt sich oder ungültig',
+    errPrefix:'Fehler: ',
+    confirmZero:'Aktuelle physische Position wirklich dauerhaft als Nullpunkt 0.0 setzen?',
+    zeroSaved:'Nullpunkt auf 0.0 gesetzt',
+    holdOnToast:'Auto-Hold (3 Min) aktiv',
+    holdOffToast:'Freilauf aktiv',
+    connectingTo:'Verbinde mit {v}...',
+    gmFound:'GaggiMate gefunden: {v}',
+    gmNotFound:'Kein GaggiMate im mDNS gefunden',
+    gmSearchErr:'Suche fehlgeschlagen',
+    gmSyncOn:'GM Auto-Sync aktiv',
+    gmSyncOff:'GM Auto-Sync aus',
+    wifiSaved:'WLAN gespeichert, verbinde...',
+    otaConfigSaved:'Kanal "{ch}" ({repo}) gespeichert. Bereit zur Update-Suche.',
+    otaConfigToast:'Update-Konfiguration gespeichert',
+    otaCheckingGithub:'Suche auf GitHub nach Releases...',
+    otaCheckErr:'Verbindungsfehler bei Update-Suche',
+    confirmGithubOta:'Firmware "{ver}" ({ch}) jetzt von GitHub laden und installieren? Das Gerät startet danach neu.',
+    otaStarting:'Starte GitHub-Download...',
+    otaStartErr:'Verbindungsfehler beim Starten des Updates',
+    otaCheckingRepo:'Prüfe {repo} ({ch})...',
+    otaVerifying:'Prüfe SHA-256 Signatur & Flash...',
+    otaDownloading:'Lade von GitHub... {p}%',
+    otaPreparing:'Bereite GitHub-Update vor...',
+    otaRebootWait:'Update verifiziert & installiert. Gerät startet neu...',
+    otaRebootToast:'GitHub OTA OK, warte auf Neustart...',
+    otaRebootSlow:'Neustart dauert länger. Bitte Seite neu laden.',
+    otaRebootingShort:'Gerät startet neu...',
+    otaAvail:'Update verfügbar ({ch}): {ver} ({kb} KB){notes}',
+    otaReadyInstall:'Bereit zur Installation von {ver} (SHA-256 geprüft).',
+    otaUpToDate:'Aktuell ({ch}): {cur} ist auf dem neuesten Stand ({lat}).',
+    otaPickBin:'Bitte zuerst firmware.bin wählen',
+    otaOnlyBin:'Nur .bin-Dateien erlaubt',
+    confirmLocalOta:'Firmware "{name}" jetzt installieren? Das Gerät startet danach neu.',
+    otaUploadingPct:'Übertrage Firmware... {p}%',
+    otaLocalDone:'Update installiert. Gerät startet neu...',
+    otaLocalToast:'OTA OK, warte auf Neustart...',
+    otaFailedToast:'Firmware-Update fehlgeschlagen',
+    otaUploadNetErr:'Verbindungsfehler beim Upload',
+    otaUploadAbort:'Upload abgebrochen',
+    otaUploadTimeout:'Zeitüberschreitung beim Upload',
+    shotErr:'Screenshot fehlgeschlagen',
+    tagActive:'AKTIV',
+    btnActivate:'Aktivieren',
+    btnEdit:'Bearbeiten',
+    noGmOption:'-- Kein GaggiMate-Profil --',
+    modalEditTitle:'Bohne bearbeiten',
+    modalNewTitle:'Neue Bohne anlegen',
+    beanSaved:'Bohnenprofil gespeichert',
+    beanActivated:'Bohnenprofil aktiviert',
+    confirmDelete:'Bohnenprofil "{name}" wirklich löschen?',
+    deleted:'Gelöscht',
+    simStandby:'SIM · Standby',
+    simActive:'SIM · Aktiv',
+    motorStandby:'Standby (Kalt)',
+    motorHold:'Auto-Hold (Bestromt)',
+    motorIdle:'Leerlauf (Kalt)',
+    motorFree:'Freilauf',
+    coilsOn:'Spulen: Bestromt',
+    coilsOff:'Spulen: Kalt',
+    statusStandby:'Standby',
+    statusActive:'Aktiv',
+    wakeBtn:'Wecken',
+    standbyBtn:'Standby',
+    gmProfileCount:'{n} GM-Profile',
+    gmConnLine:'Verbunden mit {host} · Profil: {prof} ({temp} °C)',
+    gmDisconnLine:'Nicht verbunden ({host})',
+    yesNvs:'Ja (NVS)',
+    no:'Nein',
+    langSwitched:'Sprache auf Deutsch gestellt',
+    otaErr_no_release_found:'Noch kein Release für diesen Kanal auf GitHub gefunden.',
+    otaErr_sha256_mismatch:'SHA-256-Prüfsumme stimmt nicht überein (Abbruch).',
+    otaErr_motor_moving:'Motor bewegt sich gerade. Bitte kurz warten.',
+    otaErr_wifi_offline:'Keine aktive WLAN-Verbindung.',
+    otaErr_url_untrusted:'Download-URL aus Manifest nicht vertrauenswürdig.',
+    otaErr_ota_busy:'Es läuft bereits ein Update oder Check.',
+    otaErr_tls_or_net_error:'HTTPS-Verbindung zu GitHub fehlgeschlagen.',
+    otaErr_invalid_repo:'Ungültiges Repo-Format (erwartet owner/repo).',
+    otaErr_invalid_channel:'Ungültiger Update-Kanal.',
+    otaErr_invalid_esp_image:'Ungültiges ESP32-Firmware-Image.',
+    otaErr_manifest_invalid_json:'Release-Manifest (manifest.json) ungültig.',
+    otaErr_manifest_invalid_sha256:'SHA-256 im Manifest fehlt oder ist ungültig.',
+    otaErr_manifest_invalid_size:'Ungültige Dateigrösse im Manifest.',
+    otaErr_download_failed:'Firmware-Download von GitHub abgebrochen.',
+    otaErr_size_mismatch:'Heruntergeladene Dateigrösse weicht vom Manifest ab.',
+    otaErr_unknown:'Unbekannt'
+  }
+};
+
+function t(key, vars){
+  const dict = I18N[currentLang] || I18N.en;
+  let s = (dict[key] !== undefined) ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+  if(vars){
+    Object.keys(vars).forEach(k => { s = s.replaceAll('{'+k+'}', String(vars[k])); });
+  }
+  return s;
+}
+
+function applyLanguage(lang){
+  currentLang = (lang === 'de') ? 'de' : 'en';
+  document.documentElement.lang = currentLang;
+  const btn = document.getElementById('btnLangToggle');
+  if(btn) btn.textContent = currentLang.toUpperCase();
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+  });
+  lastChartKey = '';
+  updateDialUI(state.dialTarget, state.dialCurrent);
+  renderProfiles();
+  renderStatusTexts();
+}
+
+async function toggleLanguage(){
+  const next = (currentLang === 'de') ? 'en' : 'de';
+  try{
+    const res = await api('/api/display/language', {lang: next});
+    if(res.ok){
+      state.language = res.language || next;
+      applyLanguage(state.language);
+      toast(t('langSwitched'));
+    } else {
+      toast(t('saveErr'));
+    }
+  }catch(e){ toast(t('connErr')); }
+}
 
 const ZONES = [
   {max:6,  name:'Turkish',       dim:'#2d1010', on:'#f62c2c'},
@@ -29,7 +478,7 @@ const GRIND_CHART = [
 ];
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2600);}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(el._tm);el._tm=setTimeout(()=>el.classList.remove('show'),2600);}
 
 async function api(url, body){
   const opt = body ? {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(body)} : {};
@@ -51,7 +500,7 @@ function switchTab(tab){
     document.getElementById('tab-'+k).classList.toggle('on', k===tab);
     document.getElementById('tabBtn-'+k).classList.toggle('on', k===tab);
   });
-  try{sessionStorage.setItem('cf64v_tab', tab);}catch(e){}
+  try{sessionStorage.setItem('gc_tab', tab);}catch(e){}
 }
 
 function getZoneIndex(v){
@@ -78,14 +527,14 @@ function renderGrindGuide(dial, pitch, maxS){
   const v = Number(dial) || 0;
   const m = Number(maxS) || 90;
   const u = Number(state.unitsPerRev) || 120;
-  const key = v.toFixed(1) + ':' + pitch.toFixed(2) + ':' + m + ':' + u.toFixed(0);
+  const key = currentLang + ':' + v.toFixed(1) + ':' + pitch.toFixed(2) + ':' + m + ':' + u.toFixed(0);
   if(key === lastChartKey) return;
   lastChartKey = key;
   const rows = GRIND_CHART.map(r => [r[0], r[1], Math.min(r[2], m)]);
   const matches = rows.filter(r => v >= r[1] && v <= r[2]);
   document.getElementById('methodTags').innerHTML = matches.length
     ? matches.map(r => `<span class="mtag on">${esc(r[0])} (${r[1]}–${r[2]})</span>`).join('')
-    : '<span class="mtag">Ausserhalb Bereich</span>';
+    : `<span class="mtag">${esc(t('outOfRange'))}</span>`;
   document.getElementById('grindTableBody').innerHTML = rows.map(r => {
     const on = v >= r[1] && v <= r[2];
     const mid = ((r[1] + r[2]) / 2).toFixed(1);
@@ -124,34 +573,34 @@ function updateScaleControls(maxS){
 
 function updateDialUI(target, actual){
   const maxS = Number(state.maxSetting) || 90;
-  const t = Math.max(0, Math.min(maxS, Number(target)||0));
-  const a = Math.max(0, Math.min(maxS, Number(actual)||0));
-  const tLen = (t/maxS) * 381.7;
-  const aLen = (a/maxS) * 320.4;
+  const tVal = Math.max(0, Math.min(maxS, Number(target)||0));
+  const aVal = Math.max(0, Math.min(maxS, Number(actual)||0));
+  const tLen = (tVal/maxS) * 381.7;
+  const aLen = (aVal/maxS) * 320.4;
   document.getElementById('arcTarget').setAttribute('stroke-dasharray', `${tLen.toFixed(1)} 510`);
   document.getElementById('arcActual').setAttribute('stroke-dasharray', `${aLen.toFixed(1)} 430`);
   document.getElementById('arcActual').setAttribute('stroke', state.isMoving ? '#2ca4f6' : '#1ffba3');
 
-  const rad = (135 + (t/maxS)*270) * Math.PI / 180;
+  const rad = (135 + (tVal/maxS)*270) * Math.PI / 180;
   const knob = document.getElementById('arcKnob');
   knob.setAttribute('cx', (100 + 81 * Math.cos(rad)).toFixed(1));
   knob.setAttribute('cy', (100 + 81 * Math.sin(rad)).toFixed(1));
 
-  const zi = getZoneIndex(t);
+  const zi = getZoneIndex(tVal);
   ZONES.forEach((z, idx) => document.getElementById('zArc'+idx).setAttribute('stroke', idx === zi ? z.on : z.dim));
 
   const pitch = Number(state.threadPitchMm) || 0.75;
   const uRev = Number(state.unitsPerRev) || 120;
-  const gap = calcBurrGapUm(t, pitch, uRev);
-  const part = Math.round(135 + t * (735 / 90));
+  const gap = calcBurrGapUm(tVal, pitch, uRev);
+  const part = Math.round(135 + tVal * (735 / 90));
   const dm = Number(state.displayMode) || 0;
   let top='', main='', sub='';
   if(dm === 1){
-    top = `Partikel ~${part} µm`; main = `${gap} µm`; sub = `Skala ${t.toFixed(1)}`;
+    top = `${t('lblParticle')} ~${part} µm`; main = `${gap} µm`; sub = `${t('lblScale')} ${tVal.toFixed(1)}`;
   } else if(dm === 2){
-    top = `Skala ${t.toFixed(1)}`; main = `~${part} µm`; sub = `Burr Gap ${gap} µm`;
+    top = `${t('lblScale')} ${tVal.toFixed(1)}`; main = `~${part} µm`; sub = `Burr Gap ${gap} µm`;
   } else {
-    top = `Burr Gap ${gap} µm`; main = t.toFixed(1); sub = `Partikel ~${part} µm`;
+    top = `Burr Gap ${gap} µm`; main = tVal.toFixed(1); sub = `${t('lblParticle')} ~${part} µm`;
   }
   document.getElementById('dialTop').textContent = top;
   document.getElementById('dialMain').textContent = main;
@@ -159,15 +608,15 @@ function updateDialUI(target, actual){
   const mEl = document.getElementById('dialMethod');
   mEl.textContent = ZONES[zi].name;
   mEl.style.color = ZONES[zi].on;
-  document.getElementById('dialActual').textContent = (state.isMoving || Math.abs(t - a) >= 0.1) ? `Ist ${a.toFixed(1)}` : '';
+  document.getElementById('dialActual').textContent = (state.isMoving || Math.abs(tVal - aVal) >= 0.1) ? `${t('lblActual')} ${aVal.toFixed(1)}` : '';
 
-  const mod = state.activeProfileName && Math.abs(t - Number(state.activeProfileGrind||0)) >= 0.05;
-  document.getElementById('activeBeanBar').textContent = `${state.activeProfileName || 'Kein Profil'}${mod ? '*' : ''}`;
+  const mod = state.activeProfileName && Math.abs(tVal - Number(state.activeProfileGrind||0)) >= 0.05;
+  document.getElementById('activeBeanBar').textContent = `${state.activeProfileName || t('noProfile')}${mod ? '*' : ''}`;
   const qBtn = document.getElementById('btnQuickSave');
   qBtn.className = mod ? 'btn-sm' : 'btn-sec btn-sm';
   updateActiveGmBadge();
 
-  renderGrindGuide(t, pitch, maxS);
+  renderGrindGuide(tVal, pitch, maxS);
 }
 
 function gmLabelById(id){
@@ -200,9 +649,9 @@ async function moveTo(v){
   const val = Math.max(0, Math.min(maxS, Number(v)||0)).toFixed(1);
   try{
     await fetch(`/api/move?grind=${encodeURIComponent(val)}&json=1`);
-    toast(`Fahre auf ${val}`);
+    toast(t('movingTo', {v: val}));
     refreshStatus();
-  }catch(e){ toast('Verbindungsfehler'); }
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function nudge(delta){
@@ -215,7 +664,7 @@ async function setDisplayMode(mode){
   state.displayMode = Number(mode);
   renderDisplayMode(state.displayMode);
   updateDialUI(state.dialTarget, state.dialCurrent);
-  toast('Display-Ansicht aktualisiert');
+  toast(t('dispModeSaved'));
 }
 
 function cycleDisplayMode(){
@@ -224,14 +673,14 @@ function cycleDisplayMode(){
 
 async function saveCurrentToBean(){
   await api('/api/profiles/save-current', {json:'1'});
-  toast('Mahlgrad in aktiver Bohne gespeichert');
+  toast(t('beanGrindSaved'));
   await refreshAll(true);
 }
 
 async function toggleStandbyHeader(){
   const targetScreen = state.standby ? 'main' : 'standby';
   await fetch(`/api/ui/screen?name=${targetScreen}`);
-  toast(state.standby ? 'Display geweckt' : 'Display in Standby (Motor aus)');
+  toast(state.standby ? t('standbyOff') : t('standbyOn'));
   await refreshStatus();
 }
 
@@ -244,9 +693,9 @@ async function savePitch(){
       document.getElementById('pitchMm').value = state.threadPitchMm.toFixed(2);
       document.getElementById('chartPitchInfo').textContent = state.threadPitchMm.toFixed(2);
       updateDialUI(state.dialTarget, state.dialCurrent);
-      toast('Gewindesteigung gespeichert');
-    } else toast('Fehler beim Speichern');
-  }catch(e){ toast('Verbindungsfehler'); }
+      toast(t('pitchSaved'));
+    } else toast(t('saveErr'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function saveMaxScale(){
@@ -259,10 +708,10 @@ async function saveMaxScale(){
       document.getElementById('maxScale').value = String(Math.round(m));
       updateScaleControls(m);
       updateDialUI(state.dialTarget, state.dialCurrent);
-      toast(`Max. Skala auf ${Math.round(m)} gespeichert`);
+      toast(t('maxScaleSaved', {v: Math.round(m)}));
       refreshStatus();
-    } else toast('Fehler beim Speichern');
-  }catch(e){ toast('Verbindungsfehler'); }
+    } else toast(t('saveErr'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function saveMotorSpeed(){
@@ -274,9 +723,9 @@ async function saveMotorSpeed(){
       state.motorSpeed = sp;
       document.getElementById('motorSpeed').value = String(sp);
       document.getElementById('motorSpeedVal').textContent = String(sp);
-      toast(`Motor-Geschwindigkeit auf ${sp} gespeichert`);
-    } else toast('Fehler beim Speichern');
-  }catch(e){ toast('Verbindungsfehler'); }
+      toast(t('motorSpeedSaved', {v: sp}));
+    } else toast(t('saveErr'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function saveBacklash(){
@@ -287,9 +736,9 @@ async function saveBacklash(){
       const bl = Number(res.backlashUnits ?? 0.8);
       state.backlashUnits = bl;
       document.getElementById('backlashUnits').value = bl.toFixed(1);
-      toast(`Anti-Backlash auf ${bl.toFixed(1)} gespeichert`);
-    } else toast('Fehler beim Speichern');
-  }catch(e){ toast('Verbindungsfehler'); }
+      toast(t('backlashSaved', {v: bl.toFixed(1)}));
+    } else toast(t('saveErr'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 function updateMechRatioPreview(){
@@ -318,30 +767,30 @@ async function saveMechanics(){
       document.getElementById('chartUnitsPerRev').textContent = String(Math.round(state.unitsPerRev));
       updateMechRatioPreview();
       updateDialUI(state.dialTarget, state.dialCurrent);
-      toast(`Mechanik gespeichert (${Number(res.beltRatio).toFixed(2)}:1)`);
+      toast(t('mechSaved', {v: Number(res.beltRatio).toFixed(2)}));
       refreshStatus();
     } else {
-      toast(res.error === 'motor_moving_or_invalid' ? 'Motor bewegt sich oder ungültig' : ('Fehler: ' + (res.error || 'Speichern fehlgeschlagen')));
+      toast(res.error === 'motor_moving_or_invalid' ? t('mechErrMoving') : (t('errPrefix') + (res.error || t('saveErr'))));
     }
   } catch(e){
-    toast('Verbindungsfehler');
+    toast(t('connErr'));
   } finally {
     btn.disabled = false;
   }
 }
 
 async function calZero(){
-  if(!confirm('Aktuelle physische Position wirklich dauerhaft als Nullpunkt 0.0 setzen?')) return;
+  if(!confirm(t('confirmZero'))) return;
   try{
     await api('/api/zero', {json:'1'});
-    toast('Nullpunkt auf 0.0 gesetzt');
+    toast(t('zeroSaved'));
     await refreshAll(true);
-  }catch(e){ toast('Verbindungsfehler'); }
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function toggleHold(on){
   await api('/api/motor/hold', {hold: on ? '1' : '0', json:'1'});
-  toast(on ? 'Auto-Hold (3 Min) aktiv' : 'Freilauf aktiv');
+  toast(on ? t('holdOnToast') : t('holdOffToast'));
   refreshStatus();
 }
 
@@ -349,34 +798,34 @@ async function saveGmHost(){
   const host = document.getElementById('gmHost').value.trim();
   if(!host) return;
   await api('/api/gm/config', {host, json:'1'});
-  toast(`Verbinde mit ${host}...`);
+  toast(t('connectingTo', {v: host}));
   setTimeout(()=>refreshAll(true), 1000);
 }
 
 async function discoverGm(){
   const btn = document.getElementById('btnDiscover');
-  btn.disabled = true; btn.textContent = 'Suche...';
+  btn.disabled = true; btn.textContent = t('btnSearching');
   try{
     const res = await api('/api/gm/discover', {json:'1'});
     if(res.found){
       document.getElementById('gmHost').value = res.host;
-      toast(`GaggiMate gefunden: ${res.host}`);
+      toast(t('gmFound', {v: res.host}));
       setTimeout(()=>refreshAll(true), 1200);
     } else {
-      toast('Kein GaggiMate im mDNS gefunden');
+      toast(t('gmNotFound'));
     }
   } catch(e){
-    toast('Suche fehlgeschlagen');
+    toast(t('gmSearchErr'));
   } finally {
-    btn.disabled = false; btn.textContent = 'Suchen';
+    btn.disabled = false; btn.textContent = t('btnDiscover');
   }
 }
 
 async function toggleSyncToGm(on){
   try{
     await api('/api/gm/config', {syncToGm: on ? '1' : '0', json:'1'});
-    toast(on ? 'GM Auto-Sync aktiv' : 'GM Auto-Sync aus');
-  }catch(e){ toast('Verbindungsfehler'); }
+    toast(on ? t('gmSyncOn') : t('gmSyncOff'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function saveWifi(){
@@ -385,29 +834,15 @@ async function saveWifi(){
   if(!ssid) return;
   try{
     await api('/api/wifi', {ssid, pass, json:'1'});
-    toast('WLAN gespeichert, verbinde...');
-  }catch(e){ toast('Verbindungsfehler'); }
+    toast(t('wifiSaved'));
+  }catch(e){ toast(t('connErr')); }
 }
 
 function formatOtaErr(code){
-  const map = {
-    no_release_found: 'Noch kein Release für diesen Kanal auf GitHub gefunden.',
-    sha256_mismatch: 'SHA-256-Prüfsumme stimmt nicht überein (Abbruch).',
-    motor_moving: 'Motor bewegt sich gerade – bitte kurz warten.',
-    wifi_offline: 'Keine aktive WLAN-Verbindung.',
-    url_untrusted: 'Download-URL aus Manifest nicht vertrauenswürdig.',
-    ota_busy: 'Es läuft bereits ein Update oder Check.',
-    tls_or_net_error: 'HTTPS-Verbindung zu GitHub fehlgeschlagen.',
-    invalid_repo: 'Ungültiges Repo-Format (erwartet owner/repo).',
-    invalid_channel: 'Ungültiger Update-Kanal.',
-    invalid_esp_image: 'Ungültiges ESP32-Firmware-Image.',
-    manifest_invalid_json: 'Release-Manifest (manifest.json) ungültig.',
-    manifest_invalid_sha256: 'SHA-256 im Manifest fehlt oder ist ungültig.',
-    manifest_invalid_size: 'Ungültige Dateigrösse im Manifest.',
-    download_failed: 'Firmware-Download von GitHub abgebrochen.',
-    size_mismatch: 'Heruntergeladene Dateigrösse weicht vom Manifest ab.'
-  };
-  return map[code] || ('Fehler: ' + (code || 'Unbekannt'));
+  const key = 'otaErr_' + (code || '');
+  const dict = I18N[currentLang] || I18N.en;
+  if(dict[key]) return dict[key];
+  return t('errPrefix') + (code || t('otaErr_unknown'));
 }
 
 function setOtaButtonsDisabled(dis){
@@ -428,7 +863,7 @@ function startWaitOnlineLoop(stEl){
       clearInterval(waitOnline);
       otaUploading = false;
       setOtaButtonsDisabled(false);
-      stEl.textContent = 'Neustart dauert länger – bitte Seite neu laden.';
+      stEl.textContent = t('otaRebootSlow');
       return;
     }
     checking = true;
@@ -461,15 +896,15 @@ async function saveOtaConfig(){
       document.getElementById('otaRepo').value = res.repo;
       instBtn.disabled = true;
       instBtn.dataset.ver = '';
-      info.textContent = `Kanal "${res.channel}" (${res.repo}) gespeichert. Bereit zur Update-Suche.`;
-      toast('Update-Konfiguration gespeichert');
+      info.textContent = t('otaConfigSaved', {ch: res.channel, repo: res.repo});
+      toast(t('otaConfigToast'));
       refreshStatus();
     } else {
       const msg = formatOtaErr(res.error);
       info.textContent = msg;
       toast(msg);
     }
-  }catch(e){ toast('Verbindungsfehler'); }
+  }catch(e){ toast(t('connErr')); }
 }
 
 async function checkGithubUpdate(){
@@ -478,7 +913,7 @@ async function checkGithubUpdate(){
   const info = document.getElementById('otaGithubInfo');
   btn.disabled = true;
   instBtn.disabled = true;
-  info.textContent = 'Suche auf GitHub nach Releases...';
+  info.textContent = t('otaCheckingGithub');
   try{
     const res = await api('/api/ota/check', {});
     if(res.ok){
@@ -491,14 +926,14 @@ async function checkGithubUpdate(){
     }
   }catch(e){
     btn.disabled = false;
-    info.textContent = 'Verbindungsfehler bei Update-Suche';
+    info.textContent = t('otaCheckErr');
   }
 }
 
 async function installGithubUpdate(){
-  const ver = document.getElementById('btnOtaGithubInstall').dataset.ver || 'neu';
+  const ver = document.getElementById('btnOtaGithubInstall').dataset.ver || 'new';
   const ch = document.getElementById('otaChannel').value;
-  if(!confirm(`Firmware "${ver}" (${ch}) jetzt von GitHub laden und installieren? Das Gerät startet danach neu.`)) return;
+  if(!confirm(t('confirmGithubOta', {ver, ch}))) return;
 
   const st = document.getElementById('otaStatus');
   const prog = document.getElementById('otaProg');
@@ -507,7 +942,7 @@ async function installGithubUpdate(){
   setOtaButtonsDisabled(true);
   prog.style.display = 'block';
   fill.style.width = '0%';
-  st.textContent = 'Starte GitHub-Download...';
+  st.textContent = t('otaStarting');
   try{
     const res = await api('/api/ota/github/install', {});
     if(res.ok){
@@ -522,7 +957,7 @@ async function installGithubUpdate(){
   }catch(e){
     otaUploading = false;
     setOtaButtonsDisabled(false);
-    st.textContent = 'Verbindungsfehler beim Starten des Updates';
+    st.textContent = t('otaStartErr');
   }
 }
 
@@ -539,7 +974,7 @@ function startGithubOtaPoll(){
       const instBtn = document.getElementById('btnOtaGithubInstall');
 
       if(s.checking){
-        info.textContent = `Prüfe ${s.repo} (${s.channel})...`;
+        info.textContent = t('otaCheckingRepo', {repo: s.repo, ch: s.channel});
         return;
       }
       if(s.installing){
@@ -548,11 +983,11 @@ function startGithubOtaPoll(){
         prog.style.display = 'block';
         fill.style.width = (s.progress || 0) + '%';
         if(s.stage === 'verifying'){
-          stEl.textContent = 'Prüfe SHA-256 Signatur & Flash...';
+          stEl.textContent = t('otaVerifying');
         } else if(s.stage === 'downloading'){
-          stEl.textContent = `Lade von GitHub... ${s.progress || 0}%`;
+          stEl.textContent = t('otaDownloading', {p: s.progress || 0});
         } else {
-          stEl.textContent = 'Bereite GitHub-Update vor...';
+          stEl.textContent = t('otaPreparing');
         }
         return;
       }
@@ -563,8 +998,8 @@ function startGithubOtaPoll(){
 
       if(s.stage === 'rebooting'){
         fill.style.width = '100%';
-        stEl.textContent = 'Update verifiziert & installiert. Gerät startet neu...';
-        toast('GitHub OTA OK, warte auf Neustart...');
+        stEl.textContent = t('otaRebootWait');
+        toast(t('otaRebootToast'));
         startWaitOnlineLoop(stEl);
         return;
       }
@@ -579,7 +1014,7 @@ function startGithubOtaPoll(){
         info.textContent = msg;
         stEl.textContent = msg;
         instBtn.disabled = true;
-      instBtn.dataset.ver = '';
+        instBtn.dataset.ver = '';
         toast(msg);
         return;
       }
@@ -588,14 +1023,13 @@ function startGithubOtaPoll(){
         const kb = Math.round((Number(s.latestSize) || 0) / 1024);
         const notes = s.latestNotes ? ` · ${s.latestNotes}` : '';
         if(s.updateAvailable){
-          info.textContent = `Update verfügbar (${s.channel}): ${s.latestVersion} (${kb} KB)${notes}`;
+          info.textContent = t('otaAvail', {ch: s.channel, ver: s.latestVersion, kb, notes});
           instBtn.disabled = false;
           instBtn.dataset.ver = s.latestVersion || '';
-          stEl.textContent = `Bereit zur Installation von ${s.latestVersion} (SHA-256 geprüft).`;
+          stEl.textContent = t('otaReadyInstall', {ver: s.latestVersion});
         } else {
-          info.textContent = `Aktuell (${s.channel}): ${s.currentVersion} ist auf dem neuesten Stand (${s.latestVersion}).`;
+          info.textContent = t('otaUpToDate', {ch: s.channel, cur: s.currentVersion, lat: s.latestVersion});
           instBtn.disabled = true;
-      instBtn.dataset.ver = '';
           instBtn.dataset.ver = '';
         }
         refreshStatus();
@@ -605,7 +1039,7 @@ function startGithubOtaPoll(){
         clearInterval(otaPollTimer);
         otaPollTimer = null;
         const stEl = document.getElementById('otaStatus');
-        stEl.textContent = 'Gerät startet neu...';
+        stEl.textContent = t('otaRebootingShort');
         startWaitOnlineLoop(stEl);
       }
     }
@@ -617,9 +1051,9 @@ function startGithubOtaPoll(){
 function uploadFirmware(){
   const inp = document.getElementById('otaFile');
   const file = inp.files && inp.files[0];
-  if(!file){ toast('Bitte zuerst firmware.bin wählen'); return; }
-  if(!file.name.toLowerCase().endsWith('.bin')){ toast('Nur .bin-Dateien erlaubt'); return; }
-  if(!confirm(`Firmware "${file.name}" jetzt installieren? Das Gerät startet danach neu.`)) return;
+  if(!file){ toast(t('otaPickBin')); return; }
+  if(!file.name.toLowerCase().endsWith('.bin')){ toast(t('otaOnlyBin')); return; }
+  if(!confirm(t('confirmLocalOta', {name: file.name}))) return;
 
   const st = document.getElementById('otaStatus');
   const prog = document.getElementById('otaProg');
@@ -628,7 +1062,7 @@ function uploadFirmware(){
   setOtaButtonsDisabled(true);
   prog.style.display = 'block';
   fill.style.width = '0%';
-  st.textContent = 'Übertrage Firmware... 0%';
+  st.textContent = t('otaUploadingPct', {p: 0});
 
   const fd = new FormData();
   fd.append('firmware', file, file.name);
@@ -639,13 +1073,13 @@ function uploadFirmware(){
     otaUploading = false;
     setOtaButtonsDisabled(false);
     st.textContent = msg;
-    toast('Firmware-Update fehlgeschlagen');
+    toast(t('otaFailedToast'));
   };
   xhr.upload.onprogress = e => {
     if(e.lengthComputable){
       const pct = Math.min(99, Math.round((e.loaded * 100) / e.total));
       fill.style.width = pct + '%';
-      st.textContent = `Übertrage Firmware... ${pct}%`;
+      st.textContent = t('otaUploadingPct', {p: pct});
     }
   };
   xhr.onload = () => {
@@ -653,22 +1087,22 @@ function uploadFirmware(){
     try{ res = JSON.parse(xhr.responseText || '{}'); }catch(e){}
     if(xhr.status === 200 && res.ok){
       fill.style.width = '100%';
-      st.textContent = 'Update installiert. Gerät startet neu...';
-      toast('OTA OK, warte auf Neustart...');
+      st.textContent = t('otaLocalDone');
+      toast(t('otaLocalToast'));
       startWaitOnlineLoop(st);
     } else {
-      resetFail('Fehler: ' + (res.error || ('HTTP ' + xhr.status)));
+      resetFail(t('errPrefix') + (res.error || ('HTTP ' + xhr.status)));
     }
   };
-  xhr.onerror = () => resetFail('Verbindungsfehler beim Upload');
-  xhr.onabort = () => resetFail('Upload abgebrochen');
-  xhr.ontimeout = () => resetFail('Zeitüberschreitung beim Upload');
+  xhr.onerror = () => resetFail(t('otaUploadNetErr'));
+  xhr.onabort = () => resetFail(t('otaUploadAbort'));
+  xhr.ontimeout = () => resetFail(t('otaUploadTimeout'));
   xhr.send(fd);
 }
 
 async function loadScreenPreview(screenName){
   const btn = document.getElementById('btnLoadFb');
-  btn.disabled = true; btn.textContent = 'Lade...';
+  btn.disabled = true; btn.textContent = t('loading');
   try{
     if(screenName){
       await fetch(`/api/ui/screen?name=${encodeURIComponent(screenName)}`);
@@ -705,9 +1139,9 @@ async function loadScreenPreview(screenName){
     ctx.putImageData(img, 0, 0);
     if(screenName) refreshStatus();
   } catch(e){
-    toast('Screenshot fehlgeschlagen');
+    toast(t('shotErr'));
   } finally {
-    btn.disabled = false; btn.textContent = 'Live-Screenshot laden';
+    btn.disabled = false; btn.textContent = t('btnLoadFb');
   }
 }
 
@@ -721,15 +1155,15 @@ function renderProfiles(){
     return `<div class="pitem ${isAct ? 'active' : ''}">
       <div>
         <div class="pname">${esc(p.name)}
-          ${isAct ? '<span class="tag">AKTIV</span>' : ''}
+          ${isAct ? `<span class="tag">${esc(t('tagActive'))}</span>` : ''}
           ${gmLbl ? `<span class="tag tag-gm">GM: ${esc(gmLbl)}</span>` : ''}
         </div>
         ${p.note ? `<div class="pmeta">${esc(p.note)}</div>` : ''}
       </div>
       <div class="pright">
         <div class="pgrind">${Number(p.grind).toFixed(1)}</div>
-        ${!isAct ? `<button class="btn-sm" data-action="select" data-id="${esc(p.id)}">Aktivieren</button>` : ''}
-        <button class="btn-sec btn-sm" data-action="edit" data-id="${esc(p.id)}">Bearbeiten</button>
+        ${!isAct ? `<button class="btn-sm" data-action="select" data-id="${esc(p.id)}">${esc(t('btnActivate'))}</button>` : ''}
+        <button class="btn-sec btn-sm" data-action="edit" data-id="${esc(p.id)}">${esc(t('btnEdit'))}</button>
       </div>
     </div>`;
   }).join('');
@@ -745,13 +1179,13 @@ document.getElementById('profileList').addEventListener('click', e => {
 
 function openModal(id){
   const sel = document.getElementById('fGm');
-  sel.innerHTML = '<option value="">-- Kein GaggiMate-Profil --</option>' +
+  sel.innerHTML = `<option value="">${esc(t('noGmOption'))}</option>` +
     (profData.gmProfiles||[]).map(g => `<option value="${esc(g.id)}">${esc(g.label)}</option>`).join('');
   const delBtn = document.getElementById('btnModalDelete');
   if(id){
     const p = (profData.profiles||[]).find(x => x.id === id);
     if(!p) return;
-    document.getElementById('modalTitle').textContent = 'Bohne bearbeiten';
+    document.getElementById('modalTitle').textContent = t('modalEditTitle');
     document.getElementById('fId').value = p.id;
     document.getElementById('fName').value = p.name;
     document.getElementById('fGrind').value = Number(p.grind).toFixed(1);
@@ -759,7 +1193,7 @@ function openModal(id){
     sel.value = p.gm || '';
     delBtn.style.display = ((profData.profiles||[]).length > 1) ? '' : 'none';
   } else {
-    document.getElementById('modalTitle').textContent = 'Neue Bohne anlegen';
+    document.getElementById('modalTitle').textContent = t('modalNewTitle');
     document.getElementById('fId').value = '';
     document.getElementById('fName').value = '';
     document.getElementById('fGrind').value = Number(state.dialTarget).toFixed(1);
@@ -786,24 +1220,24 @@ async function submitProfile(e){
     });
     if(res.ok){
       closeModal();
-      toast('Bohnenprofil gespeichert');
+      toast(t('beanSaved'));
       await refreshAll(true);
     } else {
-      toast('Fehler beim Speichern');
+      toast(t('saveErr'));
     }
-  }catch(err){ toast('Verbindungsfehler'); }
+  }catch(err){ toast(t('connErr')); }
 }
 
 async function selectProfile(id){
   await api('/api/profiles/select', {id, json:'1'});
-  toast('Bohnenprofil aktiviert');
+  toast(t('beanActivated'));
   await refreshAll(true);
 }
 
 async function deleteProfile(id, name){
-  if(!confirm(`Bohnenprofil "${name}" wirklich löschen?`)) return false;
+  if(!confirm(t('confirmDelete', {name}))) return false;
   await api('/api/profiles/delete', {id, json:'1'});
-  toast('Gelöscht');
+  toast(t('deleted'));
   await refreshAll(true);
   return true;
 }
@@ -815,50 +1249,57 @@ async function deleteEditingProfile(){
   if(await deleteProfile(id, name)) closeModal();
 }
 
+function renderStatusTexts(){
+  const dotM = document.getElementById('dotMotor');
+  const txtM = document.getElementById('badgeMotor');
+  if(!state.motorDetected){
+    dotM.className = 'dot warn';
+    txtM.textContent = state.standby ? t('simStandby') : t('simActive');
+  } else if(state.standby){
+    dotM.className = 'dot';
+    txtM.textContent = t('motorStandby');
+  } else if(state.motorEnergized){
+    dotM.className = 'dot ok';
+    txtM.textContent = t('motorHold');
+  } else {
+    dotM.className = 'dot cyan';
+    txtM.textContent = state.holdTorque ? t('motorIdle') : t('motorFree');
+  }
+
+  document.getElementById('dotGm').className = 'dot ' + (state.gmConnected ? 'ok' : 'err');
+  document.getElementById('badgeGm').textContent = state.gmConnected ? `GM: ${state.gmProfile} · ${Number(state.gmTemp).toFixed(1)}°C` : 'GM: Offline';
+
+  const sbTxt = state.standby ? t('wakeBtn') : t('standbyBtn');
+  document.getElementById('btnStandbyTop').textContent = sbTxt;
+  document.getElementById('btnStandbyCard').textContent = sbTxt;
+  document.getElementById('dispStatusPill').textContent = `${state.standby ? t('statusStandby') : t('statusActive')} · ${state.backlight ?? 80} %`;
+
+  const coilP = document.getElementById('coilPill');
+  coilP.textContent = state.motorEnergized ? t('coilsOn') : t('coilsOff');
+  coilP.style.color = state.motorEnergized ? 'var(--green)' : 'var(--muted)';
+
+  document.getElementById('gmCountPill').textContent = t('gmProfileCount', {n: state.gmProfilesCount||0});
+  document.getElementById('gmStatusLine').textContent = state.gmConnected
+    ? t('gmConnLine', {host: state.gmHost, prof: state.gmProfile, temp: Number(state.gmTemp).toFixed(1)})
+    : t('gmDisconnLine', {host: state.gmHost || '-'});
+  document.getElementById('calState').textContent = state.calibrated ? t('yesNvs') : t('no');
+}
+
 async function refreshStatus(){
   if(otaUploading) return;
   try{
     state = await api('/api/status');
+    if(state.language && state.language !== currentLang){
+      applyLanguage(state.language);
+    }
     document.getElementById('hdrModeTag').textContent = (state.firmwareVersion ? state.firmwareVersion + ' · ' : '') + (state.motorDetected ? 'SERVO42C' : 'SIM');
     const fwPill = document.getElementById('fwVerPill');
     const hasUpd = !!(state.otaUpdateAvailable && state.otaLatestVersion);
-    fwPill.textContent = hasUpd ? `${state.firmwareVersion || 'v0.9.6'} -> ${state.otaLatestVersion}` : (state.firmwareVersion || 'v0.9.6');
+    fwPill.textContent = hasUpd ? `${state.firmwareVersion || 'v0.9.8'} -> ${state.otaLatestVersion}` : (state.firmwareVersion || 'v0.9.8');
     fwPill.classList.toggle('upd', hasUpd);
 
-    const dotM = document.getElementById('dotMotor');
-    const txtM = document.getElementById('badgeMotor');
-    if(!state.motorDetected){
-      dotM.className = 'dot warn';
-      txtM.textContent = state.standby ? 'SIM · Standby' : 'SIM · Aktiv';
-    } else if(state.standby){
-      dotM.className = 'dot';
-      txtM.textContent = 'Standby (Kalt)';
-    } else if(state.motorEnergized){
-      dotM.className = 'dot ok';
-      txtM.textContent = 'Auto-Hold (Bestromt)';
-    } else {
-      dotM.className = 'dot cyan';
-      txtM.textContent = state.holdTorque ? 'Leerlauf (Kalt)' : 'Freilauf';
-    }
-
-    document.getElementById('dotGm').className = 'dot ' + (state.gmConnected ? 'ok' : 'err');
-    document.getElementById('badgeGm').textContent = state.gmConnected ? `GM: ${state.gmProfile} · ${Number(state.gmTemp).toFixed(1)}°C` : 'GM: Offline';
-
-    const sbTxt = state.standby ? 'Wecken' : 'Standby';
-    document.getElementById('btnStandbyTop').textContent = sbTxt;
-    document.getElementById('btnStandbyCard').textContent = sbTxt;
-    document.getElementById('dispStatusPill').textContent = `${state.standby ? 'Standby' : 'Aktiv'} · ${state.backlight ?? 80} %`;
-
-    const coilP = document.getElementById('coilPill');
-    coilP.textContent = state.motorEnergized ? 'Spulen: Bestromt' : 'Spulen: Kalt';
-    coilP.style.color = state.motorEnergized ? 'var(--green)' : 'var(--muted)';
-
-    document.getElementById('gmCountPill').textContent = `${state.gmProfilesCount||0} GM-Profile`;
-    document.getElementById('gmStatusLine').textContent = state.gmConnected
-      ? `Verbunden mit ${state.gmHost} · Profil: ${state.gmProfile} (${Number(state.gmTemp).toFixed(1)} °C)`
-      : `Nicht verbunden (${state.gmHost})`;
+    renderStatusTexts();
     document.getElementById('rawEnc').textContent = state.rawEncoder || 0;
-    document.getElementById('calState').textContent = state.calibrated ? 'Ja (NVS)' : 'Nein';
     document.getElementById('chkHold').checked = !!state.holdTorque;
     document.getElementById('chkSyncToGm').checked = !!state.syncToGm;
     document.getElementById('chkInvertDir').checked = state.invertDir !== undefined ? !!state.invertDir : true;
@@ -925,7 +1366,8 @@ async function refreshAll(forceProfiles){
   if(forceProfiles && lastProfKey === '') await refreshProfiles();
 }
 
-try{ switchTab(sessionStorage.getItem('cf64v_tab') || 'mill'); }catch(e){}
+applyLanguage('en');
+try{ switchTab(sessionStorage.getItem('gc_tab') || sessionStorage.getItem('cf64v_tab') || 'mill'); }catch(e){}
 refreshAll(true);
 function isModalOpen(){ return document.getElementById('modalBg').classList.contains('open'); }
 setInterval(()=>{ if(!document.hidden && !isModalOpen() && !otaUploading) refreshStatus(); }, 1500);

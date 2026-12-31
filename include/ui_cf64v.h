@@ -36,6 +36,15 @@ enum class PrimaryDisplayMode : uint8_t {
   PARTICLE = 2,
 };
 
+enum class UiLanguage : uint8_t {
+  EN = 0,
+  DE = 1,
+};
+
+UiLanguage getLanguage();
+const char *getLanguageCode();
+void setLanguage(UiLanguage lang, bool persist = true);
+
 PrimaryDisplayMode getPrimaryDisplayMode();
 void setPrimaryDisplayMode(PrimaryDisplayMode mode, bool persist = true);
 void cyclePrimaryDisplayMode();

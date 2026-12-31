@@ -45,6 +45,7 @@ lv_obj_t *gLblQuickSave = nullptr;
 Preferences gUiPrefs;
 UiCf64v::PrimaryDisplayMode gPrimaryMode = UiCf64v::PrimaryDisplayMode::DIAL;
 UiCf64v::PrimaryDisplayMode gSavedPrimaryMode = UiCf64v::PrimaryDisplayMode::DIAL;
+UiCf64v::UiLanguage gLanguage = UiCf64v::UiLanguage::EN;
 bool gPendingModeSave = false;
 unsigned long gLastModeChangeMs = 0;
 constexpr unsigned long MODE_SAVE_DEBOUNCE_MS = 5000UL;
@@ -120,8 +121,9 @@ void updateActiveProfilePill() {
   const BeanProfile *p = ProfileStore::getActive();
   char buf[64];
   bool modified = false;
+  const bool de = (gLanguage == UiCf64v::UiLanguage::DE);
   if (p == nullptr) {
-    snprintf(buf, sizeof(buf), LV_SYMBOL_LIST "  Kein Profil");
+    snprintf(buf, sizeof(buf), "%s", de ? LV_SYMBOL_LIST "  Kein Profil" : LV_SYMBOL_LIST "  No profile");
   } else {
     modified = fabsf(gTargetDial - p->grind) >= 0.05f;
     snprintf(buf, sizeof(buf), LV_SYMBOL_LIST "  %s%s", p->name.c_str(), modified ? "*" : "");
@@ -175,18 +177,19 @@ void updateDialLabels() {
   char topBuf[32];
   char mainBuf[32];
   char subBuf[32];
+  const bool de = (gLanguage == UiCf64v::UiLanguage::DE);
   if (gPrimaryMode == UiCf64v::PrimaryDisplayMode::BURR_GAP) {
-    snprintf(topBuf, sizeof(topBuf), "Partikel ~%d \xC2\xB5m", partUm);
+    snprintf(topBuf, sizeof(topBuf), de ? "Partikel ~%d \xC2\xB5m" : "Particle ~%d \xC2\xB5m", partUm);
     snprintf(mainBuf, sizeof(mainBuf), "%d \xC2\xB5m", gapUm);
-    snprintf(subBuf, sizeof(subBuf), "Skala %.1f", gTargetDial);
+    snprintf(subBuf, sizeof(subBuf), de ? "Skala %.1f" : "Scale %.1f", gTargetDial);
   } else if (gPrimaryMode == UiCf64v::PrimaryDisplayMode::PARTICLE) {
-    snprintf(topBuf, sizeof(topBuf), "Skala %.1f", gTargetDial);
+    snprintf(topBuf, sizeof(topBuf), de ? "Skala %.1f" : "Scale %.1f", gTargetDial);
     snprintf(mainBuf, sizeof(mainBuf), "~%d \xC2\xB5m", partUm);
     snprintf(subBuf, sizeof(subBuf), "Burr Gap %d \xC2\xB5m", gapUm);
   } else {
     snprintf(topBuf, sizeof(topBuf), "Burr Gap %d \xC2\xB5m", gapUm);
     snprintf(mainBuf, sizeof(mainBuf), "%.1f", gTargetDial);
-    snprintf(subBuf, sizeof(subBuf), "Partikel ~%d \xC2\xB5m", partUm);
+    snprintf(subBuf, sizeof(subBuf), de ? "Partikel ~%d \xC2\xB5m" : "Particle ~%d \xC2\xB5m", partUm);
   }
 
   if (gLblRowTop != nullptr && gLastRowTopText != topBuf) {
@@ -426,11 +429,13 @@ void begin() {
   fontMuInit();
   if (gUiPrefs.begin("cf64v-ui", true)) {
     const uint8_t savedMode = gUiPrefs.getUChar("pmode", 0);
+    const uint8_t savedLang = gUiPrefs.getUChar("lang", 0);
     const float savedPitch = gUiPrefs.getFloat("pitch_mm", GrinderMechanics::DEFAULT_THREAD_PITCH_MM);
     gUiPrefs.end();
     if (savedMode <= 2) {
       gPrimaryMode = static_cast<PrimaryDisplayMode>(savedMode);
     }
+    gLanguage = (savedLang == 1) ? UiLanguage::DE : UiLanguage::EN;
     gThreadPitchMm = constrain(savedPitch, GrinderMechanics::MIN_THREAD_PITCH_MM, GrinderMechanics::MAX_THREAD_PITCH_MM);
   }
   gSavedPrimaryMode = gPrimaryMode;
@@ -443,6 +448,7 @@ void begin() {
   buildCalScreen();
   buildInfoScreen();
   buildStandbyScreen();
+  applyLanguageToScreens();
 
   gTargetDial = Servo42C::getCurrentSetting();
   gPendingMotorCommit = false;
@@ -768,8 +774,9 @@ void calibrateZero() {
   if (gArcActual != nullptr) {
     lv_arc_set_value(gArcActual, 0);
   }
-  setCalNotice(LV_SYMBOL_OK " 0.0 gespeichert", COL_GREEN, 3000UL);
-  Serial.println("[CAL] Nullpunkt 0.0 im NVS gespeichert");
+  const bool de = (gLanguage == UiCf64v::UiLanguage::DE);
+  setCalNotice(de ? LV_SYMBOL_OK " 0.0 gespeichert" : LV_SYMBOL_OK " 0.0 saved", COL_GREEN, 3000UL);
+  Serial.println("[CAL] Zero point 0.0 saved to NVS");
 }
 
 void onExternalManualPosition(float dialSetting) {
@@ -779,6 +786,41 @@ void onExternalManualPosition(float dialSetting) {
                           Servo42C::getMaxSetting());
   gPendingMotorCommit = false;
   updateDialLabels();
+}
+
+UiLanguage getLanguage() {
+  return gLanguage;
+}
+
+const char *getLanguageCode() {
+  return (gLanguage == UiLanguage::DE) ? "de" : "en";
+}
+
+void setLanguage(UiLanguage lang, bool persist) {
+  if (lang != UiLanguage::EN && lang != UiLanguage::DE) {
+    lang = UiLanguage::EN;
+  }
+  if (lang == gLanguage) {
+    return;
+  }
+  gLanguage = lang;
+  if (persist) {
+    BoardCrowPanel::beginFlashWrite();
+    gUiPrefs.begin("cf64v-ui", false);
+    gUiPrefs.putUChar("lang", static_cast<uint8_t>(gLanguage));
+    gUiPrefs.end();
+    BoardCrowPanel::endFlashWrite();
+  }
+  gLastRowTopText = "";
+  gLastRowMainText = "";
+  gLastRowSubText = "";
+  gLastProfilePillText = "";
+  applyLanguageToScreens();
+  updateDialLabels();
+  rebuildProfileList();
+  refreshSetupHubIcons();
+  refreshGmScreen(millis());
+  refreshCalScreen(millis());
 }
 
 PrimaryDisplayMode getPrimaryDisplayMode() {

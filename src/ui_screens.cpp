@@ -15,12 +15,14 @@ lv_obj_t *gProfileListCont = nullptr;
 int gFocusedProfileIdx = 0;
 
 lv_obj_t *gImgSetupGm = nullptr;
+lv_obj_t *gLblSetupCal = nullptr;
 lv_obj_t *gImgSetupHold = nullptr;
 lv_obj_t *gLblSetupHold = nullptr;
 lv_obj_t *gImgSetupWebUi = nullptr;
 
 lv_obj_t *gImgGmHeader = nullptr;
 lv_obj_t *gLblGmStatus = nullptr;
+lv_obj_t *gLblGmFindCap = nullptr;
 lv_obj_t *gBtnGmSync = nullptr;
 lv_obj_t *gImgGmSync = nullptr;
 lv_obj_t *gLblGmSyncCap = nullptr;
@@ -30,11 +32,14 @@ lv_obj_t *gLblCalLive = nullptr;
 lv_obj_t *gBtnCalHold = nullptr;
 lv_obj_t *gImgCalHold = nullptr;
 lv_obj_t *gLblCalHoldCap = nullptr;
+lv_obj_t *gLblCalZeroCap = nullptr;
 lv_obj_t *gLblCalNotice = nullptr;
 
 lv_obj_t *gLblInfoVer = nullptr;
 lv_obj_t *gLblInfoIp = nullptr;
 lv_obj_t *gQrWebUi = nullptr;
+
+lv_obj_t *gLblStandbyWake = nullptr;
 
 bool gSetupCacheInit = false;
 int8_t gLastCalHoldState = -1;
@@ -143,7 +148,28 @@ void setCalNotice(const char *msg, uint32_t colorHex, unsigned long durationMs) 
   gCalNoticeUntilMs = millis() + durationMs;
 }
 
+void applyLanguageToScreens() {
+  const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
+  if (gLblSetupCal != nullptr) {
+    lv_label_set_text(gLblSetupCal, de ? "Kalibrieren" : "Calibrate");
+  }
+  if (gLblGmFindCap != nullptr) {
+    lv_label_set_text(gLblGmFindCap, de ? "Suchen" : "Search");
+  }
+  if (gLblCalZeroCap != nullptr) {
+    lv_label_set_text(gLblCalZeroCap, de ? "Nullpunkt" : "Set Zero");
+  }
+  if (gLblStandbyWake != nullptr) {
+    lv_label_set_text(gLblStandbyWake, de ? "Tippen zum Wecken" : "Tap to wake");
+  }
+  gSetupCacheInit = false;
+  gLastGmSyncState = -1;
+  gLastCalHoldState = -1;
+  gLastGmStatusText = "";
+}
+
 void refreshSetupHubIcons() {
+  const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
   const bool gmOnline = GaggiMateSync::getState().connected;
   const bool holdLocked = Servo42C::isHoldTorqueEnabled();
   const bool apMode = (WifiOtaWeb::getStatus() == NetStatus::SETUP_AP);
@@ -159,7 +185,7 @@ void refreshSetupHubIcons() {
       setIconColor(gImgSetupHold, holdLocked ? COL_GREEN : COL_MUTED);
     }
     if (gLblSetupHold != nullptr) {
-      lv_label_set_text(gLblSetupHold, holdLocked ? "Hold AN" : "Freilauf");
+      lv_label_set_text(gLblSetupHold, holdLocked ? (de ? "Hold AN" : "Hold ON") : (de ? "Freilauf" : "Free"));
       lv_obj_set_style_text_color(gLblSetupHold, lv_color_hex(holdLocked ? COL_GREEN : COL_MUTED), 0);
     }
   }
@@ -171,6 +197,7 @@ void refreshSetupHubIcons() {
 }
 
 void refreshGmScreen(unsigned long now) {
+  const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
   const auto &gm = GaggiMateSync::getState();
   const String host = WifiOtaWeb::getGaggiMateHost();
   const bool gmOnline = gm.connected;
@@ -187,7 +214,7 @@ void refreshGmScreen(unsigned long now) {
              host.length() > 0 ? host.c_str() : "GM", gm.activeProfileLabel.c_str());
   } else {
     snprintf(statusBuf, sizeof(statusBuf), "Offline | %s",
-             host.length() > 0 ? host.c_str() : "Kein Host");
+             host.length() > 0 ? host.c_str() : (de ? "Kein Host" : "No host"));
   }
   if (gLblGmStatus != nullptr && gLastGmStatusText != statusBuf) {
     gLastGmStatusText = statusBuf;
@@ -205,7 +232,7 @@ void refreshGmScreen(unsigned long now) {
     }
     setIconColor(gImgGmSync, syncOn ? COL_GREEN : COL_MUTED);
     if (gLblGmSyncCap != nullptr) {
-      lv_label_set_text(gLblGmSyncCap, syncOn ? "Sync AN" : "Sync AUS");
+      lv_label_set_text(gLblGmSyncCap, syncOn ? (de ? "Sync AN" : "Sync ON") : (de ? "Sync AUS" : "Sync OFF"));
       lv_obj_set_style_text_color(gLblGmSyncCap, lv_color_hex(syncOn ? COL_GREEN : COL_MUTED), 0);
     }
   }
@@ -250,7 +277,8 @@ void refreshCalScreen(unsigned long now) {
       setIconColor(gImgCalHold, holdOn ? COL_GREEN : COL_MUTED);
     }
     if (gLblCalHoldCap != nullptr) {
-      lv_label_set_text(gLblCalHoldCap, holdOn ? "Hold AN" : "Freilauf");
+      const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
+      lv_label_set_text(gLblCalHoldCap, holdOn ? (de ? "Hold AN" : "Hold ON") : (de ? "Freilauf" : "Free"));
       lv_obj_set_style_text_color(gLblCalHoldCap, lv_color_hex(holdOn ? COL_GREEN : COL_MUTED), 0);
     }
   }
@@ -360,7 +388,7 @@ void rebuildProfileList() {
       sub += gmLbl;
     }
     if (sub.isEmpty()) {
-      sub = "Kein GaggiMate-Profil";
+      sub = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE) ? "Kein GaggiMate-Profil" : "No GaggiMate profile";
     }
 
     lv_obj_t *lblSub = lv_label_create(card);
@@ -437,7 +465,8 @@ void buildSetupScreen() {
   lv_obj_add_event_cb(
       btnSetupGm, [](lv_event_t *) { UiCf64v::showGmScreen(); }, LV_EVENT_CLICKED, nullptr);
 
-  lv_obj_t *btnSetupCal = makeSetupTile(gScrSetup, 88, -64, "Kalibrieren");
+  lv_obj_t *btnSetupCal = makeSetupTile(gScrSetup, 88, -64, "Calibrate");
+  gLblSetupCal = lv_obj_get_child(btnSetupCal, 0);
   lv_obj_t *imgCalBase = makeAlphaIcon(btnSetupCal, &gIconCalBase64, COL_TEXT);
   lv_obj_align(imgCalBase, LV_ALIGN_TOP_MID, 0, 8);
   lv_obj_t *imgCalNeedle = makeAlphaIcon(btnSetupCal, &gIconCalNeedle64, COL_RED);
@@ -445,7 +474,7 @@ void buildSetupScreen() {
   lv_obj_add_event_cb(
       btnSetupCal, [](lv_event_t *) { UiCf64v::showCalScreen(); }, LV_EVENT_CLICKED, nullptr);
 
-  lv_obj_t *btnSetupHold = makeSetupTile(gScrSetup, -88, 64, "Hold AN");
+  lv_obj_t *btnSetupHold = makeSetupTile(gScrSetup, -88, 64, "Hold ON");
   gLblSetupHold = lv_obj_get_child(btnSetupHold, 0);
   gImgSetupHold = makeAlphaIcon(btnSetupHold, &gIconLockClosed64, COL_GREEN);
   lv_obj_align(gImgSetupHold, LV_ALIGN_TOP_MID, 0, 8);
@@ -494,7 +523,8 @@ void buildGmScreen() {
   lv_obj_add_event_cb(
       btnGmFind,
       [](lv_event_t *) {
-        setGmNotice("Suche...", COL_ACCENT, 8000UL);
+        const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
+        setGmNotice(de ? "Suche..." : "Searching...", COL_ACCENT, 8000UL);
         refreshGmScreen(millis());
         lv_refr_now(nullptr);
         String found = GaggiMateSync::discoverHost();
@@ -504,14 +534,15 @@ void buildGmScreen() {
           snprintf(msg, sizeof(msg), "OK: %s", found.c_str());
           setGmNotice(msg, COL_GREEN, 3500UL);
         } else {
-          setGmNotice("Nicht gefunden", COL_RED, 3000UL);
+          setGmNotice(de ? "Nicht gefunden" : "Not found", COL_RED, 3000UL);
         }
         refreshGmScreen(millis());
       },
       LV_EVENT_CLICKED, nullptr);
 
   lv_obj_t *lblFindCap = lv_label_create(gScrGm);
-  lv_label_set_text(lblFindCap, "Suchen");
+  gLblGmFindCap = lblFindCap;
+  lv_label_set_text(lblFindCap, "Search");
   lv_obj_set_style_text_font(lblFindCap, &lv_font_montserrat_14, 0);
   lv_obj_set_style_text_color(lblFindCap, lv_color_hex(COL_MUTED), 0);
   lv_obj_align(lblFindCap, LV_ALIGN_CENTER, -78, 72);
@@ -522,15 +553,16 @@ void buildGmScreen() {
   lv_obj_add_event_cb(
       gBtnGmSync,
       [](lv_event_t *) {
+        const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
         const bool next = !GaggiMateSync::isSyncToGmEnabled();
         GaggiMateSync::setSyncToGmEnabled(next);
-        setGmNotice(next ? "Sync AN" : "Sync AUS", next ? COL_GREEN : COL_MUTED, 2500UL);
+        setGmNotice(next ? (de ? "Sync AN" : "Sync ON") : (de ? "Sync AUS" : "Sync OFF"), next ? COL_GREEN : COL_MUTED, 2500UL);
         refreshGmScreen(millis());
       },
       LV_EVENT_CLICKED, nullptr);
 
   gLblGmSyncCap = lv_label_create(gScrGm);
-  lv_label_set_text(gLblGmSyncCap, "Sync AN");
+  lv_label_set_text(gLblGmSyncCap, "Sync ON");
   lv_obj_set_style_text_font(gLblGmSyncCap, &lv_font_montserrat_14, 0);
   lv_obj_set_style_text_color(gLblGmSyncCap, lv_color_hex(COL_GREEN), 0);
   lv_obj_align(gLblGmSyncCap, LV_ALIGN_CENTER, 78, 72);
@@ -573,16 +605,17 @@ void buildCalScreen() {
   lv_obj_add_event_cb(
       gBtnCalHold,
       [](lv_event_t *) {
+        const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
         const bool next = !Servo42C::isHoldTorqueEnabled();
         Servo42C::setHoldTorque(next);
         gSetupCacheInit = false;
-        setCalNotice(next ? "Hold AN" : "Freilauf", next ? COL_GREEN : COL_MUTED, 2500UL);
+        setCalNotice(next ? (de ? "Hold AN" : "Hold ON") : (de ? "Freilauf" : "Free"), next ? COL_GREEN : COL_MUTED, 2500UL);
         refreshCalScreen(millis());
       },
       LV_EVENT_CLICKED, nullptr);
 
   gLblCalHoldCap = lv_label_create(gScrCal);
-  lv_label_set_text(gLblCalHoldCap, "Hold AN");
+  lv_label_set_text(gLblCalHoldCap, "Hold ON");
   lv_obj_set_style_text_font(gLblCalHoldCap, &lv_font_montserrat_14, 0);
   lv_obj_set_style_text_color(gLblCalHoldCap, lv_color_hex(COL_GREEN), 0);
   lv_obj_align(gLblCalHoldCap, LV_ALIGN_CENTER, -78, 72);
@@ -599,14 +632,16 @@ void buildCalScreen() {
   lv_obj_add_event_cb(
       btnCalZero,
       [](lv_event_t *) {
+        const bool de = (UiCf64v::getLanguage() == UiCf64v::UiLanguage::DE);
         UiCf64v::calibrateZero();
-        setCalNotice(LV_SYMBOL_OK " 0.0 gespeichert", COL_GREEN, 3000UL);
+        setCalNotice(de ? LV_SYMBOL_OK " 0.0 gespeichert" : LV_SYMBOL_OK " 0.0 saved", COL_GREEN, 3000UL);
         refreshCalScreen(millis());
       },
       LV_EVENT_CLICKED, nullptr);
 
   lv_obj_t *lblCalZeroCap = lv_label_create(gScrCal);
-  lv_label_set_text(lblCalZeroCap, "Nullpunkt");
+  gLblCalZeroCap = lblCalZeroCap;
+  lv_label_set_text(lblCalZeroCap, "Set Zero");
   lv_obj_set_style_text_font(lblCalZeroCap, &lv_font_montserrat_14, 0);
   lv_obj_set_style_text_color(lblCalZeroCap, lv_color_hex(COL_RED), 0);
   lv_obj_align(lblCalZeroCap, LV_ALIGN_CENTER, 78, 72);
@@ -680,7 +715,8 @@ void buildStandbyScreen() {
   lv_obj_align(imgPower, LV_ALIGN_CENTER, 0, -16);
 
   lv_obj_t *lblWake = lv_label_create(gScrStandby);
-  lv_label_set_text(lblWake, "Tippen zum Wecken");
+  gLblStandbyWake = lblWake;
+  lv_label_set_text(lblWake, "Tap to wake");
   lv_obj_set_style_text_font(lblWake, &lv_font_montserrat_14, 0);
   lv_obj_set_style_text_color(lblWake, lv_color_hex(0x64748B), 0);
   lv_obj_align(lblWake, LV_ALIGN_CENTER, 0, 42);

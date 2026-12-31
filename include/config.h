@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #ifndef GRINDCONTROL_FW_VERSION
-#define GRINDCONTROL_FW_VERSION "v0.9.7"
+#define GRINDCONTROL_FW_VERSION "v0.9.8"
 #endif
 
 namespace FirmwareInfo {
@@ -109,6 +109,6 @@ static constexpr float PARTICLE_MAX_UM = 870.0f;
 namespace NetworkDefaults {
 static constexpr const char *MDNS_HOSTNAME = "grindcontrol";
 static constexpr const char *SETUP_AP_SSID = "GrindControl-Setup";
-static constexpr const char *DEFAULT_GAGGIMATE_HOST = "192.168.1.126";
+static constexpr const char *DEFAULT_GAGGIMATE_HOST = "gaggimate.local";
 static constexpr uint16_t DEFAULT_GAGGIMATE_PORT = 80;
 } // namespace NetworkDefaults
