@@ -1,9 +1,9 @@
 {
-  "version": "v0.9.8-nightly.20261231.ea084fc",
+  "version": "v0.9.8-nightly.20261231.be9f411",
   "channel": "nightly",
   "tag": "nightly",
-  "sha256": "a2f06b9e46e942c9be913fa5bb8eb0d9ec4a0481e8ac542a2d6bf21fcb68197d",
-  "size": 1930880,
-  "built_at": "2026-12-31T12:23:44Z",
-  "notes": "feat(ui): display connected WiFi SSID and signal strength in Web-UI"
+  "sha256": "4765160ad18cb884c54ce4f30433285b47cf142c8b84ad903de545450ba541a9",
+  "size": 1936640,
+  "built_at": "2026-12-31T12:38:03Z",
+  "notes": "style(ui): polish Web-UI layout, dark file picker, mobile responsiveness and Web Flasher"
 }
