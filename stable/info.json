@@ -2,8 +2,8 @@
   "version": "v0.9.8",
   "channel": "stable",
   "tag": "v0.9.8",
-  "sha256": "f21722e20c385cf68fdafcb15abcfb4610f9a8a5eadba649b4c03a91cdfcb06c",
-  "size": 1928640,
-  "built_at": "2026-12-31T12:12:06Z",
-  "notes": "Release v0.9.8: community launch prep (GPL-3.0, DE/EN UI, Web-Flasher, README)"
+  "sha256": "2df7d745baa8b4cbfc3a315b063a756e0a37e247c0151e44a3b03cbb99383dba",
+  "size": 1930848,
+  "built_at": "2026-12-31T12:23:49Z",
+  "notes": "feat(ui): display connected WiFi SSID and signal strength in Web-UI"
 }
