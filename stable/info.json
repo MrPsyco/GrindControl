@@ -2,8 +2,8 @@
   "version": "v0.9.8",
   "channel": "stable",
   "tag": "v0.9.8",
-  "sha256": "2df7d745baa8b4cbfc3a315b063a756e0a37e247c0151e44a3b03cbb99383dba",
-  "size": 1930848,
-  "built_at": "2026-12-31T12:23:49Z",
-  "notes": "feat(ui): display connected WiFi SSID and signal strength in Web-UI"
+  "sha256": "88bb0b84f696883a391687b5fee78a0a80a63cb3e0c43ed41ff5e7a7296a46c2",
+  "size": 1936624,
+  "built_at": "2026-12-31T12:38:05Z",
+  "notes": "style(ui): polish Web-UI layout, dark file picker, mobile responsiveness and Web Flasher"
 }
