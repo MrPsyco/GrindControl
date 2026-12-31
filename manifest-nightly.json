@@ -1,0 +1,16 @@
+{
+  "name": "Grind Control",
+  "version": "v0.9.8-nightly.20261231.519f424",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "nightly/firmware-factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
