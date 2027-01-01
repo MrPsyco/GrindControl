@@ -1,5 +1,12 @@
 # Grind Control
 
+<p>
+  <a href="https://github.com/MrPsyco/GrindControl/releases/latest"><img src="https://img.shields.io/github/v/release/MrPsyco/GrindControl?style=flat-square&color=38bdf8&label=release" alt="Latest Release"></a>
+  <a href="https://github.com/MrPsyco/GrindControl/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/MrPsyco/GrindControl/release.yml?branch=main&style=flat-square&label=build" alt="Build Status"></a>
+  <img src="https://img.shields.io/badge/UI-EN%20%7C%20DE-64748b?style=flat-square" alt="Languages EN DE">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square" alt="GPL-3.0 License"></a>
+</p>
+
 Universal closed-loop stepper grind-dial controller, touch/rotary display UI, and GaggiMate integration for espresso and filter grinders.
 
 - **Browser Web Flasher:** https://mrpsyco.github.io/GrindControl/
@@ -11,7 +18,7 @@ Universal closed-loop stepper grind-dial controller, touch/rotary display UI, an
 
 | Completed CF64V V3.1 Mount | Profile Switch Demo (Unedited) |
 |:--------------------------:|:------------------------------:|
-| ![Grind Control mounted on CF64V](docs/images/hero-cf64v.jpg) | ![Profile switching and return-to-position demo](docs/images/demo.webp) |
+| <img src="docs/images/hero-cf64v.jpg" alt="Grind Control mounted on CF64V" width="340"> | <img src="docs/images/demo.webp" alt="Profile switching and return-to-position demo" width="340"> |
 
 ### Web-UI (`http://grindcontrol.local`, EN / DE)
 
@@ -37,6 +44,8 @@ Universal closed-loop stepper grind-dial controller, touch/rotary display UI, an
 5. Visit `http://grindcontrol.local` (or scan the QR code under **Setup -> WebUI** on the display).
 
 ## Hardware & BOM
+
+Estimated total cost: ~€85–105 (~CHF 80–100) for electronics, motor, pulley/belt, bearing, and M3 fasteners (excluding 3D-printed filament).
 
 ### Electronics & Drive
 
@@ -118,6 +127,13 @@ Under **Settings -> Firmware Update (OTA)** in the Web-UI:
 
 Current dial position and zero offset are saved to NVS and LCD DMA is stopped before flashing.
 
+## Troubleshooting
+
+- **SERVO42C `Cal` fails or position drifts:** Re-center the `6 x 2.5 mm` magnet on the NEMA 17 rear shaft using `Tool_Magnet_Zentrierlehre_NEMA17.STL` and run `Cal` again with the belt detached.
+- **CrowPanel does not boot or resets:** Disconnect the CrowPanel and verify the `MP1584EN` buck converter output is tuned to `5.00 V` with a multimeter.
+- **Web-UI reports motor not detected:** Check `GPIO 43 (TX) -> SERVO42C RX`, `GPIO 44 (RX) -> SERVO42C TX`, shared `GND`, and SERVO42C OLED settings (`Mode = CR_UART`, `Baud = 38400`, `MStep = 16`).
+- **`http://grindcontrol.local` does not open:** Some networks/phones block mDNS. Open **Setup -> WebUI** on the CrowPanel screen to see the direct IP address or scan the QR code.
+
 ## Build from Source
 
 ```bash
@@ -132,6 +148,16 @@ To flash over USB or OTA via PlatformIO:
 pio run -e crowpanel_21_s3 -t upload
 pio run -e crowpanel_ota -t upload
 ```
+
+## Project Status & Credits
+
+Grind Control is a personal hobby project shared as-is. Community feedback, pull requests, and mounts for other grinders are welcome in GitHub Discussions, with best-effort support.
+
+Credits:
+- [GaggiMate](https://github.com/jniebuhr/gaggimate) for the espresso machine control platform and API inspiration
+- Elecrow CrowPanel 2.1" HMI ESP32-S3 Rotary Display
+- Makerbase MKS SERVO42C closed-loop stepper driver
+- ESP Web Tools for browser-based flashing
 
 ## License
 
