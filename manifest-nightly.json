@@ -1,6 +1,6 @@
 {
   "name": "Grind Control",
-  "version": "v0.9.8-nightly.20270101.d3dac94",
+  "version": "v0.9.8-nightly.20270101.82df81c",
   "new_install_prompt_erase": true,
   "builds": [
     {

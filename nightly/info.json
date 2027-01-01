@@ -1,9 +1,9 @@
 {
-  "version": "v0.9.8-nightly.20270101.d3dac94",
+  "version": "v0.9.8-nightly.20270101.82df81c",
   "channel": "nightly",
   "tag": "nightly",
-  "sha256": "e8ff82a590e96a96cd84f65dc5e5e346f716d6ada42cccc1ebaaf2b21fc04fd6",
+  "sha256": "9fd1b88aa89509cfc74879a2dd711528138dc3db40b090475b522c50e2129ce9",
   "size": 1936640,
-  "built_at": "2027-01-01T11:20:19Z",
-  "notes": "docs: add visual wiring diagram, assembly & grinder guides, and demo media"
+  "built_at": "2027-01-01T11:34:07Z",
+  "notes": "docs: polish README layout, badges, BOM estimate, troubleshooting and credits"
 }
