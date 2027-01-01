@@ -302,6 +302,17 @@ class TestFirmwareConfigVersion(unittest.TestCase):
         for expected in ["esp-web-tools", "manifest-stable.json", "manifest-nightly.json"]:
             self.assertIn(expected, wf_html)
 
+        for rel in [
+            os.path.join("docs", "wiring.svg"),
+            os.path.join("docs", "assembly.md"),
+            os.path.join("docs", "other-grinders.md"),
+            os.path.join("docs", "images", "hero-cf64v.jpg"),
+            os.path.join("docs", "images", "demo.webp"),
+            os.path.join("docs", "images", "webui-grinder.png"),
+            os.path.join("docs", "images", "webui-settings.png"),
+        ]:
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), f"Missing doc asset: {rel}")
+
     def test_github_release_workflow_and_ota_security(self):
         wf_path = os.path.join(ROOT, ".github", "workflows", "release.yml")
         self.assertTrue(os.path.isfile(wf_path), "GitHub Actions workflow missing")

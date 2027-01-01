@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 540" width="940" height="540" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f62c2c"/>
+    </marker>
+    <marker id="arrAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbe23"/>
+    </marker>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2ca4f6"/>
+    </marker>
+    <marker id="arrMint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1ffba3"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="940" height="540" rx="18" fill="#0f172a"/>
+  <rect x="14" y="14" width="912" height="512" rx="14" fill="none" stroke="#2c3a50" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="40" y="54" fill="#fafafa" font-size="24" font-weight="800">Grind <tspan fill="#2ca4f6">Control</tspan> Wiring Diagram</text>
+  <text x="40" y="76" fill="#94a3b8" font-size="13">Elecrow CrowPanel 2.1&quot; Rotary (ESP32-S3)  +  MKS SERVO42C  +  15 V USB-C PD</text>
+
+  <!-- Legend -->
+  <g transform="translate(555, 38)" font-size="12" fill="#cbd5e1">
+    <line x1="0" y1="8" x2="22" y2="8" stroke="#f62c2c" stroke-width="3"/>
+    <text x="28" y="12">15 V</text>
+    <line x1="72" y1="8" x2="94" y2="8" stroke="#fbbe23" stroke-width="3"/>
+    <text x="100" y="12">5.00 V</text>
+    <line x1="156" y1="8" x2="178" y2="8" stroke="#94a3b8" stroke-width="3"/>
+    <text x="184" y="12">GND</text>
+    <line x1="226" y1="8" x2="248" y2="8" stroke="#2ca4f6" stroke-width="3"/>
+    <text x="254" y="12">TX</text>
+    <line x1="288" y1="8" x2="310" y2="8" stroke="#1ffba3" stroke-width="3"/>
+    <text x="316" y="12">RX</text>
+  </g>
+
+  <!-- BLOCK 1: USB-C PD 15V (top left) -->
+  <g>
+    <rect x="40" y="120" width="230" height="118" rx="12" fill="#162033" stroke="#f62c2c" stroke-width="2"/>
+    <rect x="40" y="120" width="230" height="34" rx="12" fill="#2a151c"/>
+    <rect x="40" y="142" width="230" height="12" fill="#2a151c"/>
+    <text x="56" y="142" fill="#fafafa" font-size="14" font-weight="700">USB-C PD Trigger</text>
+    <text x="56" y="176" fill="#94a3b8" font-size="12">Input: USB-C PD Supply</text>
+    <text x="56" y="196" fill="#f87171" font-size="12" font-weight="700">Output: 15 V DC (min 2 A)</text>
+    <!-- Pins right -->
+    <circle cx="270" cy="184" r="5" fill="#f62c2c"/>
+    <text x="256" y="188" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="end">+15V</text>
+    <circle cx="270" cy="212" r="5" fill="#94a3b8"/>
+    <text x="256" y="216" fill="#cbd5e1" font-size="12" font-weight="700" text-anchor="end">GND</text>
+  </g>
+
+  <!-- BLOCK 2: MP1584EN Buck Converter (bottom left) -->
+  <g>
+    <rect x="40" y="302" width="230" height="136" rx="12" fill="#162033" stroke="#fbbe23" stroke-width="2"/>
+    <rect x="40" y="302" width="230" height="34" rx="12" fill="#2a2410"/>
+    <rect x="40" y="324" width="230" height="12" fill="#2a2410"/>
+    <text x="56" y="324" fill="#fafafa" font-size="14" font-weight="700">MP1584EN Buck</text>
+    <text x="56" y="356" fill="#94a3b8" font-size="12">Step-Down: 15 V → 5.00 V</text>
+    <!-- Pins left/top or right -->
+    <circle cx="270" cy="370" r="5" fill="#f62c2c"/>
+    <text x="256" y="374" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="end">IN+ (15V)</text>
+    <circle cx="270" cy="392" r="5" fill="#94a3b8"/>
+    <text x="256" y="396" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="end">IN- / OUT-</text>
+    <circle cx="270" cy="414" r="5" fill="#fbbe23"/>
+    <text x="256" y="418" fill="#fde68a" font-size="11" font-weight="700" text-anchor="end">OUT+ (5.00V)</text>
+  </g>
+
+  <!-- WARNING CALLOUT under Buck -->
+  <g>
+    <rect x="40" y="454" width="380" height="50" rx="10" fill="#261f0b" stroke="#fbbe23" stroke-width="1.5"/>
+    <text x="58" y="476" fill="#fde68a" font-size="12" font-weight="700">WARNING: Tune MP1584EN to 5.00 V</text>
+    <text x="58" y="494" fill="#fcd34d" font-size="11.5">with a multimeter BEFORE connecting the CrowPanel!</text>
+  </g>
+
+  <!-- BLOCK 3: CrowPanel 2.1" Rotary (top right) -->
+  <g>
+    <rect x="570" y="108" width="330" height="174" rx="12" fill="#162033" stroke="#2ca4f6" stroke-width="2"/>
+    <rect x="570" y="108" width="330" height="36" rx="12" fill="#12273c"/>
+    <rect x="570" y="132" width="330" height="12" fill="#12273c"/>
+    <text x="588" y="131" fill="#fafafa" font-size="14" font-weight="700">CrowPanel 2.1&quot; Rotary (ESP32-S3)</text>
+    <text x="588" y="160" fill="#94a3b8" font-size="11.5">4-pin external JST UART header (38400 baud)</text>
+
+    <!-- Pins left -->
+    <circle cx="570" cy="184" r="5" fill="#fbbe23"/>
+    <text x="586" y="188" fill="#fde68a" font-size="12" font-weight="700">5V IN</text>
+
+    <circle cx="570" cy="210" r="5" fill="#94a3b8"/>
+    <text x="586" y="214" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <circle cx="570" cy="236" r="5" fill="#2ca4f6"/>
+    <text x="586" y="240" fill="#67c4ff" font-size="12" font-weight="700">GPIO 43 (TX)</text>
+    <text x="884" y="240" fill="#94a3b8" font-size="10.5" text-anchor="end">Shared w/ LED</text>
+
+    <circle cx="570" cy="262" r="5" fill="#1ffba3"/>
+    <text x="586" y="266" fill="#6ee7b7" font-size="12" font-weight="700">GPIO 44 (RX)</text>
+  </g>
+
+  <!-- BLOCK 4: MKS SERVO42C + NEMA 17 (bottom right) -->
+  <g>
+    <rect x="570" y="316" width="330" height="188" rx="12" fill="#162033" stroke="#1ffba3" stroke-width="2"/>
+    <rect x="570" y="316" width="330" height="36" rx="12" fill="#0d2a24"/>
+    <rect x="570" y="340" width="330" height="12" fill="#0d2a24"/>
+    <text x="588" y="339" fill="#fafafa" font-size="14" font-weight="700">MKS SERVO42C + NEMA 17</text>
+    <text x="588" y="368" fill="#94a3b8" font-size="11.5">17HD40005-22B (42x42x40 mm, 1.8°, 1.5 A)</text>
+
+    <!-- Pins left -->
+    <circle cx="570" cy="390" r="5" fill="#f62c2c"/>
+    <text x="586" y="394" fill="#fca5a5" font-size="12" font-weight="700">VM (15V)</text>
+
+    <circle cx="570" cy="414" r="5" fill="#94a3b8"/>
+    <text x="586" y="418" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <circle cx="570" cy="438" r="5" fill="#2ca4f6"/>
+    <text x="586" y="442" fill="#67c4ff" font-size="12" font-weight="700">RX (UART)</text>
+
+    <circle cx="570" cy="462" r="5" fill="#1ffba3"/>
+    <text x="586" y="466" fill="#6ee7b7" font-size="12" font-weight="700">TX (UART)</text>
+
+    <!-- Required OLED Settings Box -->
+    <rect x="692" y="380" width="192" height="106" rx="8" fill="#0f172a" stroke="#2c3a50" stroke-width="1"/>
+    <text x="706" y="400" fill="#2ca4f6" font-size="11" font-weight="700">SERVO42C OLED Menu</text>
+    <text x="706" y="420" fill="#e2e8f0" font-size="11.5">1. Cal → Cal OK</text>
+    <text x="706" y="439" fill="#e2e8f0" font-size="11.5">2. Mode: CR_UART</text>
+    <text x="706" y="458" fill="#e2e8f0" font-size="11.5">3. Baud: 38400</text>
+    <text x="706" y="477" fill="#e2e8f0" font-size="11.5">4. MStep: 16</text>
+  </g>
+
+  <!-- ===== WIRES (orthogonal, separated lanes, zero crossings with labels) ===== -->
+
+  <!-- 15V Red: PD (+15V y=184) -> trunk x=316 -> down to Buck IN+ (y=370) & SERVO VM (y=390) -->
+  <polyline points="275,184 316,184 316,370 275,370" fill="none" stroke="#f62c2c" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="316" cy="370" r="4" fill="#f62c2c"/>
+  <polyline points="316,370 316,390 564,390" fill="none" stroke="#f62c2c" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrRed)"/>
+  <text x="328" y="382" fill="#fca5a5" font-size="11" font-weight="700">15 V</text>
+
+  <!-- GND Slate: PD (y=212) -> trunk x=356 -> CrowPanel GND (y=210), Buck IN-/OUT- (y=392), SERVO GND (y=414) -->
+  <polyline points="275,212 356,212 356,210 565,210" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="356" cy="210" r="4" fill="#94a3b8"/>
+  <polyline points="356,210 356,414 565,414" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="356" cy="392" r="4" fill="#94a3b8"/>
+  <line x1="275" y1="392" x2="356" y2="392" stroke="#94a3b8" stroke-width="3"/>
+  <text x="410" y="203" fill="#cbd5e1" font-size="11" font-weight="700">GND (common)</text>
+
+  <!-- 5.00V Amber: Buck OUT+ (y=414) -> lane x=396 -> up to y=184 -> CrowPanel 5V IN -->
+  <polyline points="275,414 396,414 396,184 564,184" fill="none" stroke="#fbbe23" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrAmb)"/>
+  <text x="410" y="176" fill="#fde68a" font-size="11" font-weight="700">5.00 V regulated</text>
+
+  <!-- UART TX (CrowPanel GPIO 43 y=236) -> SERVO RX (y=438) -->
+  <polyline points="565,236 476,236 476,438 564,438" fill="none" stroke="#2ca4f6" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrCyan)"/>
+  <text x="466" y="370" fill="#67c4ff" font-size="11" font-weight="700" transform="rotate(-90 466 370)">TX → RX (38400)</text>
+
+  <!-- UART RX (CrowPanel GPIO 44 y=262) <- SERVO TX (y=462) -->
+  <polyline points="565,462 514,462 514,262 564,262" fill="none" stroke="#1ffba3" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrMint)"/>
+  <text x="504" y="370" fill="#6ee7b7" font-size="11" font-weight="700" transform="rotate(-90 504 370)">RX ← TX (38400)</text>
+
+  <!-- Note on bottom -->
+  <text x="470" y="520" fill="#64748b" font-size="11" text-anchor="middle">Mount CrowPanel rotated +90° CW for JST cable clearance. Firmware handles 270° software rotation automatically.</text>
+</svg>
