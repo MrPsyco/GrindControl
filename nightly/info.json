@@ -1,9 +1,9 @@
 {
-  "version": "v0.9.8-nightly.20261231.be9f411",
+  "version": "v0.9.8-nightly.20270101.d3dac94",
   "channel": "nightly",
   "tag": "nightly",
-  "sha256": "4765160ad18cb884c54ce4f30433285b47cf142c8b84ad903de545450ba541a9",
+  "sha256": "e8ff82a590e96a96cd84f65dc5e5e346f716d6ada42cccc1ebaaf2b21fc04fd6",
   "size": 1936640,
-  "built_at": "2026-12-31T12:38:03Z",
-  "notes": "style(ui): polish Web-UI layout, dark file picker, mobile responsiveness and Web Flasher"
+  "built_at": "2027-01-01T11:20:19Z",
+  "notes": "docs: add visual wiring diagram, assembly & grinder guides, and demo media"
 }
